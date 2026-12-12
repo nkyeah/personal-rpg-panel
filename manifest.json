@@ -3,9 +3,7 @@
 	"name": "Personal RPG Panel",
 	"version": "1.0.0",
 	"minAppVersion": "1.7.2",
-	"description": "A personal RPG-style status panel for skills, equipment, mainline goals, and wealth signals.",
+	"description": "Map your skills, organize equipment, turn journal entries into a timeline, and track income and expenses on an RPG character sheet.",
 	"author": "nkyeah",
-	"authorUrl": "",
-	"fundingUrl": "",
-	"isDesktopOnly": false
+	"isDesktopOnly": true
 }

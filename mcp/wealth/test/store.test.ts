@@ -152,15 +152,18 @@ test('exact cents accumulate without floating point drift and an invalid batch i
 
 test('an external ledger edit between read and atomic rename is retained when append retries', async t => {
   const vault = await fixture(t);
-  await vault.writeDay('2026-11-15', [], preservedSections);
+  const day = await vault.writeDay('2026-11-15', [], preservedSections);
+  // The store resolves the vault root, which can expand a Windows short path or a temporary directory alias.
+  const ledgerPath = await fs.realpath(day.path);
   const store = storeFor(vault);
   type Atomic = (context: unknown, path: string, content: string, expected: string | null) => Promise<void>;
   const instrumented = store as unknown as { atomic: Atomic };
   const atomic = instrumented.atomic.bind(store);
-  let injected = false;
+  let attempts = 0;
   t.mock.method(instrumented, 'atomic', async (context: unknown, path: string, content: string, expected: string | null) => {
-    if (!injected && path === vault.path('2026-11-15')) {
-      injected = true;
+    assert.equal(await fs.realpath(path), ledgerPath);
+    attempts++;
+    if (attempts === 1) {
       const document = await vault.readDay('2026-11-15');
       (document.finance as unknown[]).push({ ...lunch, type: 'income', amount: '7.00', detail: 'Concurrent ordinary file editor' });
       await writeFile(path, JSON.stringify(document), 'utf8');
@@ -168,7 +171,7 @@ test('an external ledger edit between read and atomic rename is retained when ap
     await atomic(context, path, content, expected);
   });
   await store.recordTransactions({ date: '2026-11-15', request_id: 'external-edit-0001', transactions: [lunch] });
-  assert(injected, 'The real atomic boundary must be exercised.');
+  assert.equal(attempts, 2, 'The real atomic write must detect the conflicting edit and retry once.');
   const records = await store.getRecords({ date: '2026-11-15' });
   assert.equal(records.total, 2);
   assert(records.records.some(record => record.type === 'income' && record.amount_minor === 700));

@@ -65,7 +65,9 @@ Switch years and hover over a day to compare income and expenses. Green marks a 
 
 ## Install
 
-Use Obsidian **1.7.2 or later**. The interface is designed for desktop. To build from source, use Git and Node.js 24 with npm.
+Use **Obsidian desktop 1.7.2 or later**. Download `main.js`, `manifest.json`, and `styles.css` from the [latest release](https://github.com/nkyeah/personal-rpg-panel/releases/latest).
+
+To build those files yourself, use Git and Node.js 24 with npm.
 
 ```sh
 git clone https://github.com/nkyeah/personal-rpg-panel.git
@@ -75,7 +77,7 @@ npm run build
 ```
 
 1. Create `<vault>/.obsidian/plugins/personal-rpg-panel/`.
-2. Copy `main.js`, `manifest.json`, and `styles.css` from the project root into that folder.
+2. Copy all three downloaded or locally built files into that folder.
 3. Reload Obsidian and enable **Personal RPG Panel** in **Settings → Community plugins**.
 4. Run **Open Personal RPG Panel** from the command palette.
 
@@ -91,7 +93,9 @@ The default data folder is `RPG Panel/data` inside your vault. Manual inventory 
 - **Equipment** sends the selected note for extraction or an item prompt for image generation when you request it.
 - **Mainline** scans locally by default. Optional AI actions send the selected diary material to your configured provider.
 
-Model requests may incur charges. API keys are stored in plain text in the plugin’s `data.json`. Keep that file and your personal data folder out of public repositories. See [provider settings and data handling](docs/guide.md#providers-and-privacy).
+The plugin is free. Optional AI features may require a provider account and incur charges. The editable defaults are DeepSeek for text analysis, OpenAI for optional concept matching via embeddings, and DMXAPI for illustrations. Review all enabled endpoints before sending private notes, as requests can fall back to another configured provider.
+
+API keys are stored in plain text in the plugin’s `data.json`. Keep that file and your personal data folder out of public repositories. See [provider settings and data handling](docs/guide.md#providers-and-privacy).
 
 ## Development
 
@@ -99,4 +103,4 @@ Run `npm test` for the regression suite, `npm run lint` for linting, and `npm ru
 
 ## License
 
-[Zero-Clause BSD](LICENSE). The [bundled fonts](assets/fonts/) have separate licenses.
+[Zero-Clause BSD](LICENSE). The [bundled fonts](assets/fonts/) have separate licenses. The build includes the [ISC license](https://github.com/d3/d3-force/blob/v3.0.0/LICENSE) for D3’s force, dispatch, quadtree, and timer modules.

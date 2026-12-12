@@ -65,7 +65,9 @@
 
 ## 安装
 
-建议在桌面端使用 Obsidian **1.7.2 或更高版本**。从源码构建需要 Git、Node.js 24 和 npm。
+需要 **Obsidian 桌面端 1.7.2 或更高版本**。从[最新发行版](https://github.com/nkyeah/personal-rpg-panel/releases/latest)下载 `main.js`、`manifest.json` 和 `styles.css`。
+
+如果想自行构建这三个文件，需要 Git、Node.js 24 和 npm。
 
 ```sh
 git clone https://github.com/nkyeah/personal-rpg-panel.git
@@ -75,7 +77,7 @@ npm run build
 ```
 
 1. 在 Obsidian 仓库内新建 `.obsidian/plugins/personal-rpg-panel/` 目录。
-2. 将项目根目录中的 `main.js`、`manifest.json` 和 `styles.css` 复制到该目录。
+2. 将下载或自行构建的三个文件复制到该目录。
 3. 重新加载 Obsidian，在 **设置 → 第三方插件** 中启用 **Personal RPG Panel**。
 4. 打开命令面板，运行 **Open Personal RPG Panel**。
 
@@ -91,7 +93,9 @@ npm run build
 - **装备** 在你发起提取时发送所选笔记的内容，生成插画时发送物品的绘图提示词。
 - **主线** 默认在本地扫描。使用可选的 AI 功能时，才会将选中的日记材料发送给你配置的服务商。
 
-模型调用可能产生费用。API 密钥以明文保存在插件的 `data.json` 中。请避免将该文件和个人数据目录提交到公开仓库。详见[模型服务与隐私](docs/guide.zh-CN.md#模型服务与隐私)。
+插件免费。可选的 AI 功能可能需要注册服务商账号并支付调用费用。默认使用 DeepSeek 分析文本、OpenAI 生成用于概念匹配的向量、DMXAPI 绘制装备插画。你可以更换这些服务。请求失败时可能会切换到其他已配置的服务，发送私人笔记前请检查所有启用的端点。
+
+API 密钥以明文保存在插件的 `data.json` 中。请避免将该文件和个人数据目录提交到公开仓库。详见[模型服务与隐私](docs/guide.zh-CN.md#模型服务与隐私)。
 
 ## 开发
 
@@ -99,4 +103,4 @@ npm run build
 
 ## 许可
 
-项目采用 [Zero-Clause BSD](LICENSE) 许可。内置字体遵循[各自的许可协议](assets/fonts/)。
+项目采用 [Zero-Clause BSD](LICENSE) 许可。内置字体遵循[各自的许可协议](assets/fonts/)。构建产物保留了 D3 的 force、dispatch、quadtree 和 timer 模块的 [ISC 许可声明](https://github.com/d3/d3-force/blob/v3.0.0/LICENSE)。
