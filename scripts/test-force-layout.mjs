@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import esbuild from 'esbuild';
+await mkdir('.tmp-resolution', { recursive: true });
+await esbuild.build({ entryPoints: ['src/forceLayout.ts'], bundle: true, platform: 'node', format: 'esm', outfile: '.tmp-resolution/force.mjs' });
+const { ForceLayout } = await import(pathToFileURL(resolve('.tmp-resolution/force.mjs')));
+const nodes = [{ id: 'cv', x: 900, y: 540 }, { id: 'detection', x: 901, y: 540 }, { id: 'yolo', x: 902, y: 540 }];
+const edges = [{ source: 'cv', target: 'detection' }, { source: 'detection', target: 'yolo' }];
+const before = JSON.stringify([nodes, edges]);
+let paints = 0;
+const layout = new ForceLayout(nodes, edges, [], () => paints++, () => {});
+layout.start(true, true);
+assert.ok(paints > 0);
+assert.equal(JSON.stringify([nodes, edges]), before, 'physics must not mutate semantic graph');
+for (const a of layout.nodes) for (const b of layout.nodes) if (a !== b) {
+  assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 150, 'collision spacing');
+}
+layout.beginDrag('cv'); layout.drag('cv', -600, 2000); layout.endDrag('cv');
+assert.equal(layout.byId.get('cv').x, -600, 'no fixed board boundary');
+assert.equal(layout.byId.get('cv').fx, null, 'normal release unfixes');
+layout.pin('cv', true); layout.simulation.tick(30);
+assert.equal(layout.byId.get('cv').x, -600, 'pin survives simulation');
+layout.beginDrag('cv'); layout.drag('cv', -900, 100); layout.endDrag('cv');
+assert.equal(layout.byId.get('cv').fx, -900, 'dragging pin retains new fixed coordinate');
+layout.pin('cv', false); layout.simulation.tick(30);
+assert.notEqual(layout.byId.get('cv').x, -900, 'unpin releases');
+layout.drag('cv', NaN, 0);
+assert.ok(Number.isFinite(layout.byId.get('cv').x));
+layout.dispose();
+const empty = new ForceLayout([], [], [], () => {}, () => {});
+empty.start(true, true); empty.dispose();
+const many = new ForceLayout(Array.from({ length: 1000 }, (_, i) => ({ id: String(i), x: 900 + 3 * i, y: 540 })), [], [], () => {}, () => {});
+many.start(true, true);
+assert.ok(many.nodes.every(n => Number.isFinite(n.x) && Number.isFinite(n.y)));
+many.dispose();
+console.log('PASS force layout: spacing, immutability, free drag, pins, unpin, invalid coordinates, empty graph, 1000 nodes');

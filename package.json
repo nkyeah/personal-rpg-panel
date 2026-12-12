@@ -1,0 +1,36 @@
+{
+	"name": "personal-rpg-panel",
+	"version": "1.0.0",
+	"description": "Personal RPG-style status panel for Obsidian.",
+	"main": "main.js",
+	"type": "module",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"version": "node version-bump.mjs && git add manifest.json versions.json",
+		"lint": "eslint .",
+		"test": "node scripts/test-startup.mjs && node scripts/test-panel-view-state.mjs && node scripts/test-path-changes.mjs && node scripts/test-data-folders.mjs && node scripts/test-technology-graph.mjs && node scripts/test-resolution.mjs && node scripts/test-service-lifecycle.mjs && node scripts/test-technology-hierarchy.mjs && node scripts/test-force-layout.mjs && node scripts/test-request-queue.mjs && node scripts/test-graph-navigation.mjs && node scripts/test-extraction-checkpoint.mjs && node scripts/test-equipment.mjs && node scripts/test-equipment-service.mjs && node scripts/test-loadout.mjs && node scripts/test-mainline.mjs && node scripts/test-mainline-service.mjs && node scripts/test-wealth.mjs && node scripts/test-wealth-fire.mjs",
+		"test:diary": "node scripts/test-diary-extract.mjs && node scripts/test-diary-discovery.mjs && node scripts/test-diary-service.mjs && node scripts/test-diary-plugin.mjs",
+		"posttest": "npm run test:diary",
+		"test:hierarchy": "node scripts/test-technology-hierarchy.mjs",
+		"benchmark": "node scripts/live-benchmark.mjs"
+	},
+	"keywords": [],
+	"license": "0-BSD",
+	"devDependencies": {
+		"@eslint/js": "^9.39.4",
+		"@types/d3-force": "^3.0.10",
+		"@types/node": "^22.15.17",
+		"esbuild": "0.25.5",
+		"eslint": "^9.39.4",
+		"eslint-plugin-obsidianmd": "^0.4.0",
+		"globals": "^17.6.0",
+		"jiti": "^2.6.1",
+		"obsidian": "latest",
+		"typescript": "^5.8.3",
+		"typescript-eslint": "^8.59.1"
+	},
+	"dependencies": {
+		"d3-force": "^3.0.0"
+	}
+}

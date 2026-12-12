@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Personal RPG Panel">
+  <rect x="1" y="1" width="126" height="126" rx="29" fill="#19191b" stroke="#373638" stroke-width="2"/>
+  <ellipse cx="64" cy="65" rx="53" ry="19" transform="rotate(-32 64 65)" stroke="#bb8b71" stroke-width="1.65" fill="none"/>
+  <path fill="#fff7e9" fill-rule="evenodd" d="M36 27h32c18 0 28 7 28 20 0 14-12 22-29 22h-7v27h12v3H36v-3h9V30h-9zm24 3v36h6c10 0 15-6 15-19 0-12-5-17-15-17z"/>
+  <path d="M25 95c7 9 35-1 58-18 17-12 29-27 27-36" stroke="#ff9c70" fill="none" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M96 60c1 11 4 14 15 16-11 1-14 5-15 16-2-11-5-15-16-16 11-2 14-5 16-16Z" fill="#ff9363" stroke="#19191b" stroke-width="1.5"/>
+</svg>

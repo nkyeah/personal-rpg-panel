@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="508" height="24" viewBox="0 0 508 24" role="img" aria-label="Obsidian 1.7.2 or newer, vault storage, Wealth MCP, 0BSD license">
+  <g font-family="Verdana,DejaVu Sans,sans-serif" font-weight="600" font-size="10.4" text-anchor="middle" fill="#ffffff" letter-spacing=".6">
+    <path fill="#45464c" d="M0 0h80v24H0zM147 0h72v24h-72zM290 0h45v24h-45zM393 0h66v24h-66z"/>
+    <path fill="#765cb6" d="M80 0h60v24H80z"/>
+    <path fill="#257865" d="M219 0h64v24h-64z"/>
+    <path fill="#a84421" d="M335 0h51v24h-51z"/>
+    <path fill="#262932" d="M459 0h49v24h-49z"/>
+    <text x="40" y="16">OBSIDIAN</text><text x="110" y="16">1.7.2+</text>
+    <text x="183" y="16">STORAGE</text><text x="251" y="16">VAULT</text>
+    <text x="312.5" y="16">MCP</text><text x="360.5" y="16" font-size="9.2" letter-spacing="0">WEALTH</text>
+    <text x="426" y="16">LICENSE</text><text x="483.5" y="16">0BSD</text>
+  </g>
+</svg>

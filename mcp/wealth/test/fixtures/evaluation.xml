@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Handwritten synthetic fixture only. Seed with seedEvaluation() in vault.ts.
+     Every question is independent and requires only wealth_get_context,
+     wealth_get_records and/or wealth_get_summary. Fixed historical date ranges
+     keep answers stable. evaluation.test.ts verifies all answers through the
+     real SDK/stdin/stdout transport and asserts the fixture files never change.
+     This is a reproducible question set, not a claim that an LLM was evaluated. -->
+<evaluation>
+  <qa_pair>
+    <question>Using only read-only Wealth tools, reconcile the individual entries and the period summary for the final two days of 2025. How much income remained after expenses? Answer in CNY as one number with exactly two decimals.</question>
+    <answer>855.55</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>For January 1 through January 5, 2026 inclusive, distinguish an explicitly recorded day with no transactions from an absent day. After checking both the date coverage and the records, how many calendar days have no daily record? Answer as one integer.</question>
+    <answer>2</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Inspect every page of the transactions from January 1 through January 10, 2026, and reconcile them against the full period summary. What is the total expense in the Food category, including drinks and groceries? Answer in CNY with exactly two decimals.</question>
+    <answer>302.00</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Among all expenses recorded from January 1 through January 10, 2026, which individual purchase cost the most? Check the relevant daily records rather than assuming the date with the highest total has only one purchase. Answer with the exact transaction detail and nothing else.</question>
+    <answer>Keyboard</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Across December 30, 2025 through January 1, 2026 inclusive, how many separate Coffee purchases of CNY 22.00 were recorded? Page through all results and retain separate purchases even when their amounts and descriptions match. Answer as one integer.</question>
+    <answer>3</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>For December 30, 2025 through January 10, 2026, separate refunds from salary, gifts and bonuses. After examining all income records and reconciling the period, how much income is categorized as Refund? Answer in CNY with exactly two decimals.</question>
+    <answer>45.55</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Reconcile the individual transactions and the period summary from February 28 through March 1, 2024 inclusive, including leap day. What is net income minus expense for this three-day period? Answer in CNY with exactly two decimals.</question>
+    <answer>39.40</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>From January 1 through January 5, 2026, use recorded income and expenses to calculate the savings rate as (income minus expenses) divided by income times 100. Reconcile the individual entries first. Answer as a signed percentage number rounded to exactly two decimals, without the percent sign.</question>
+    <answer>-666.67</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Within January 1 through January 10, 2026, which date had the largest negative daily net cash flow? Compare daily income and expenses after paging through all transactions, and verify that day's summary. Answer in YYYY-MM-DD format.</question>
+    <answer>2026-01-03</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Compare the final two recorded days of December 2025 with January 1 through January 10, 2026. After reconciling both periods and every transaction page, what percentage of their combined expense belongs to the Software category? Answer as one number rounded to exactly two decimals, without the percent sign.</question>
+    <answer>5.39</answer>
+  </qa_pair>
+</evaluation>

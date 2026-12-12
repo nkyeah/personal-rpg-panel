@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "updatedAt": "2026-10-13",
+  "concepts": [
+    {
+      "id": "cv",
+      "name": "Computer Vision",
+      "type": "domain",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "dl",
+      "name": "Deep Learning",
+      "type": "domain",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "det",
+      "name": "Object Detection",
+      "type": "task",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "seg",
+      "name": "Segmentation",
+      "type": "task",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "cls",
+      "name": "Classification",
+      "type": "task",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "semantic",
+      "name": "Semantic Segmentation",
+      "type": "task",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "instance",
+      "name": "Instance Segmentation",
+      "type": "task",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "unet",
+      "name": "U-Net",
+      "type": "model",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "cpp",
+      "name": "C++",
+      "type": "language",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    },
+    {
+      "id": "torch",
+      "name": "PyTorch",
+      "type": "framework",
+      "aliases": [],
+      "documentCount": 2,
+      "evidenceCount": 3,
+      "proficiencyScore": 5,
+      "lastSeenAt": "2026-10-13",
+      "displayTier": "core",
+      "primaryEvidenceCount": 1
+    }
+  ],
+  "edges": [
+    {
+      "source": "det",
+      "target": "cv",
+      "type": "task_in_domain",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "det",
+      "target": "dl",
+      "type": "task_in_domain",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "seg",
+      "target": "cv",
+      "type": "task_in_domain",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "cls",
+      "target": "cv",
+      "type": "task_in_domain",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "semantic",
+      "target": "seg",
+      "type": "subtask_of",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "instance",
+      "target": "seg",
+      "type": "subtask_of",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "unet",
+      "target": "semantic",
+      "type": "model_for",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "unet",
+      "target": "det",
+      "type": "model_for",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "unet",
+      "target": "torch",
+      "type": "implemented_with",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "cv",
+      "target": "dl",
+      "type": "related",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "det",
+      "target": "seg",
+      "type": "related",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "seg",
+      "target": "cls",
+      "type": "related",
+      "confidence": 0.96,
+      "origin": "llm"
+    },
+    {
+      "source": "cls",
+      "target": "det",
+      "type": "related",
+      "confidence": 0.96,
+      "origin": "llm"
+    }
+  ]
+}

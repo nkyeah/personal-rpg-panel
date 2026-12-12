@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Wealth · FIRE journey preview</title>
+  <style>
+    :root { --bg:#08131f; --panel:#0e1e2d; --line:#243747; --ink:#e7edf5; --muted:#92a6b7; --cyan:#69d6ca; --gold:#e6be7a; --blue:#79adff; --green:#50ce96; --red:#ef8591; --body:"Inter","Segoe UI",sans-serif; --title:"Instrument Sans","Bahnschrift","Segoe UI",sans-serif; --mono:"IBM Plex Mono","Consolas",monospace; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--bg); font:14px/1.5 var(--body); }
+    button,input,select { font:inherit; color:inherit; }
+    button,select { cursor:pointer; }
+    button { border:1px solid var(--line); background:#122637; border-radius:7px; padding:9px 15px; }
+    button:hover { border-color:#607b8c; }
+    button:focus-visible,select:focus-visible,input:focus-visible { outline:2px solid var(--cyan); outline-offset:3px; }
+    button:disabled { cursor:default; opacity:.5; }
+    select,input { background:#102232; border:1px solid #334a5b; border-radius:6px; padding:8px 10px; min-width:0; }
+    [hidden] { display:none !important; }
+    h1,h2,h3,p { margin:0; }
+    h1 { font:500 clamp(28px,3.5vw,43px)/1.15 var(--title); letter-spacing:-1.2px; }
+    h2 { font:500 20px var(--title); letter-spacing:-.3px; }
+    h3 { font:500 16px var(--title); }
+    .muted,small { color:var(--muted); }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:18px; min-height:66px; border-bottom:1px solid var(--line); padding:0 4vw; }
+    .brand { display:flex; align-items:center; gap:11px; font:500 15px var(--title); }
+    .brand-mark { width:23px; height:23px; border:1px solid var(--cyan); border-radius:6px; transform:rotate(45deg); position:relative; }
+    .brand-mark::after { content:""; position:absolute; inset:6px; border:1px solid var(--cyan); }
+    .sample { font-size:11px; letter-spacing:.03em; color:var(--gold); }
+    .module-nav { display:flex; gap:32px; color:var(--muted); font-size:12px; }
+    .module-nav .active { color:var(--cyan); position:relative; }
+    .module-nav .active::after { content:""; position:absolute; bottom:-23px; height:2px; background:var(--cyan); left:0; right:0; }
+    .shell { width:min(1270px,92%); margin:38px auto 45px; }
+    .page-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:27px; }
+    .page-heading p { margin-top:9px; color:var(--muted); font-size:13px; }
+    .heading-actions { display:flex; align-items:center; gap:13px; }
+    .primary { background:var(--cyan); color:#09242b; border-color:var(--cyan); font-weight:600; }
+    .panel { border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:24px; min-width:0; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px; }
+    .fire-layout { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(240px,1fr); gap:18px; }
+    .fire-card { background:radial-gradient(ellipse at 90% 0%,#26434450,transparent 65%),var(--panel); padding:30px; }
+    .fire-card .panel-head { margin-bottom:22px; }
+    .fire-title { display:flex; align-items:center; gap:12px; }
+    .fire-symbol { width:8px; height:8px; background:var(--gold); border-radius:50%; box-shadow:0 0 0 5px #e6be7a10; }
+    .rate-select { display:flex; gap:8px; align-items:center; color:var(--muted); font-size:11px; }
+    .rate-select select { color:var(--gold); padding:5px 8px; }
+    .progress-figure { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+    .progress-figure strong { font:400 clamp(49px,5.7vw,77px)/1 var(--title); letter-spacing:-3px; color:var(--gold); }
+    .progress-figure span { color:var(--muted); font-size:13px; }
+    .amount-row { display:flex; justify-content:space-between; gap:20px; margin-top:23px; }
+    .amount-row small { font-size:11px; display:block; margin-bottom:5px; }
+    .amount-row b { font:400 clamp(17px,1.9vw,23px) var(--mono); letter-spacing:-.8px; }
+    .amount-row>div:last-child { text-align:right; }
+    .track { height:7px; border-radius:5px; background:#233a47; position:relative; margin-top:16px; }
+    .fill { position:absolute; inset:0 auto 0 0; border-radius:5px; background:var(--gold); min-width:0; max-width:100%; transition:width .3s ease; }
+    .track-ticks { display:flex; justify-content:space-between; margin-top:8px; color:var(--muted); font:10px var(--mono); }
+    .fire-foot { display:flex; justify-content:space-between; align-items:center; gap:15px; margin-top:24px; padding-top:16px; border-top:1px solid var(--line); font-size:12px; }
+    .text-button { border:0; padding:0; background:none; color:var(--cyan); font-size:12px; }
+    .side-metrics { display:grid; gap:18px; }
+    .metric-head { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--muted); font-size:12px; }
+    .metric-value { display:block; margin:10px 0 5px; font:400 39px/1.1 var(--title); letter-spacing:-1.3px; }
+    .metric-value.green { color:var(--green); }
+    .metric-value.blue { color:var(--blue); }
+    .metric-caption { color:var(--muted); font-size:12px; }
+    .metric-caption b { color:var(--ink); font-weight:400; }
+    .metric-bar { height:4px; background:#263a44; margin-top:16px; border-radius:4px; overflow:hidden; }
+    .metric-bar span { display:block; height:100%; background:var(--green); }
+    .section-gap { margin-top:20px; }
+    .calendar-layout { display:grid; grid-template-columns:minmax(0,1fr) 66px; gap:22px; }
+    .calendar-scroll { overflow-x:auto; scrollbar-width:thin; padding-bottom:7px; }
+    .calendar-inner { min-width:610px; }
+    .month-labels { margin-left:30px; display:grid; grid-template-columns:repeat(12,1fr); margin-bottom:10px; color:var(--muted); font-size:10px; }
+    .calendar-body { display:grid; grid-template-columns:24px minmax(0,1fr); gap:6px; }
+    .weekdays { display:grid; grid-template-rows:repeat(7,1fr); gap:3px; font-size:9px; color:var(--muted); }
+    .weekdays span { display:flex; align-items:center; }
+    .calendar-grid { display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,1fr); gap:3px; }
+    .day { padding:0; border:0; min-width:0; aspect-ratio:1; border-radius:3px; background:#5f707d; }
+    .day:hover { outline:1px solid var(--ink); outline-offset:1px; }
+    .day.future { background:#b1bdc629; }
+    .day.padding { background:transparent; pointer-events:none; }
+    .year-buttons { display:flex; flex-direction:column; align-self:start; gap:5px; }
+    .year-buttons button { background:transparent; border-color:transparent; padding:7px 9px; font-size:12px; }
+    .year-buttons button[aria-pressed="true"] { background:#244b65; color:#b6f3e8; }
+    .calendar-legend { display:flex; flex-wrap:wrap; align-items:center; gap:17px; margin-top:14px; color:var(--muted); font-size:10px; }
+    .legend-item { display:inline-flex; align-items:center; gap:6px; }
+    .swatch { width:8px; height:8px; border-radius:2px; display:inline-block; flex:none; }
+    .calendar-summary { border-top:1px solid var(--line); margin-top:19px; padding-top:15px; display:flex; justify-content:space-between; align-items:center; gap:14px; color:var(--muted); font-size:11px; }
+    .calendar-summary strong { color:var(--ink); font:400 23px var(--title); margin-left:9px; }
+    .chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .chart-number { font:400 29px var(--title); letter-spacing:-.6px; margin-bottom:3px; }
+    .chart-subtitle { color:var(--muted); font-size:11px; }
+    .chart { position:relative; margin-top:16px; }
+    canvas { display:block; width:100%; height:220px; outline:none; border-radius:5px; touch-action:pan-y; }
+    canvas:focus { outline:1px solid var(--cyan); outline-offset:4px; }
+    .projection canvas { height:300px; }
+    .chart-help { color:var(--muted); font-size:10px; min-height:17px; margin-top:12px; }
+    .chart-controls { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px; font-size:10px; color:var(--muted); }
+    .chart-controls button { padding:2px 8px; background:transparent; font-size:12px; }
+    .series-legend { display:flex; flex-wrap:wrap; gap:16px; font-size:11px; color:var(--muted); margin-top:12px; }
+    .line-key { display:inline-block; width:16px; height:2px; margin-right:6px; vertical-align:middle; }
+    .categories { display:grid; grid-template-columns:repeat(5,1fr); gap:22px; }
+    .category strong { display:block; font:400 23px var(--title); margin:8px 0; }
+    .category .bar { background:#203642; height:5px; border-radius:4px; }
+    .category .bar span { display:block; background:var(--blue); height:100%; border-radius:4px; }
+    .category p { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
+    .achievements { display:flex; justify-content:space-between; align-items:center; border-style:dashed; color:var(--muted); padding:18px 24px; }
+    .achievements h2 { font-size:15px; color:var(--muted); }
+    .achievements span { font-size:11px; }
+    .footer { display:flex; justify-content:space-between; gap:14px; align-items:center; margin-top:24px; color:var(--muted); font-size:10px; }
+    .detail-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); gap:20px; align-items:start; }
+    .detail-main { min-width:0; }
+    .scenario-results { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:22px; }
+    .scenario { padding:15px; border:1px solid var(--line); border-radius:8px; }
+    .scenario.plan { border-color:#7c714b; background:#e6be7a08; }
+    .scenario small { font-size:10px; }
+    .scenario strong { display:block; margin-top:8px; font:400 22px var(--title); }
+    .scenario p { color:var(--muted); font-size:10px; margin-top:5px; }
+    .form-group+.form-group { margin-top:25px; padding-top:20px; border-top:1px solid var(--line); }
+    .fields { display:grid; grid-template-columns:1fr 1fr; gap:13px; margin-top:13px; }
+    .field { min-width:0; display:flex; flex-direction:column; gap:6px; font-size:11px; color:var(--muted); }
+    .field input { width:100%; color:var(--ink); font:12px var(--mono); }
+    .field.wide { grid-column:1/-1; }
+    .note { font-size:11px; line-height:1.75; color:var(--muted); }
+    .notice { color:var(--gold); font-size:11px; padding-top:12px; }
+    .facts { display:grid; grid-template-columns:1fr 1fr; gap:17px; margin-top:16px; }
+    .facts small { display:block; font-size:10px; margin-bottom:4px; }
+    .facts b { font:400 18px var(--mono); }
+    .day-record { display:flex; justify-content:space-between; gap:14px; padding:12px 0; border-bottom:1px solid var(--line); font-size:12px; }
+    .toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#193b45; border:1px solid #3a7279; padding:9px 16px; border-radius:8px; font-size:12px; z-index:10; }
+    @media(min-width:1600px) { .shell { margin-top:48px; } }
+    @media(max-width:1050px) { .module-nav { gap:20px; } .detail-grid { grid-template-columns:1fr; } .detail-form .fields { grid-template-columns:repeat(3,1fr); } }
+    @media(max-width:760px) { .module-nav span:not(.active) { display:none; } .fire-layout,.chart-grid { grid-template-columns:1fr; } .side-metrics { grid-template-columns:1fr 1fr; gap:12px; } .fire-card { padding:23px; } .metric-value { font-size:32px; } .categories { grid-template-columns:repeat(3,1fr); gap:20px; } .calendar-layout { grid-template-columns:1fr; gap:10px; } .year-buttons { flex-direction:row; grid-row:1; } .calendar-summary { flex-direction:column; align-items:start; } .shell { width:92%; margin-top:28px; } .panel { padding:20px; } .progress-figure strong { font-size:61px; } }
+    @media(max-width:450px) { .topbar { padding:0 4%; gap:10px; } .module-nav { display:none; } .brand { font-size:13px; } .sample { font-size:10px; } .page-heading p { font-size:11px; } .side-metrics { gap:10px; } .side-metrics .panel { padding:16px; } .metric-head { font-size:11px; } .metric-head .period { display:none; } .metric-caption { font-size:10px; } .metric-value { font-size:30px; } .fire-foot { align-items:start; } .amount-row b { font-size:16px; } .rate-select { font-size:10px; gap:5px; } .categories { grid-template-columns:1fr 1fr; } .detail-form .fields { grid-template-columns:1fr 1fr; } .scenario-results { grid-template-columns:1fr; } .scenario { display:grid; grid-template-columns:1fr auto; align-items:center; gap:5px; } .scenario strong { margin:0; } .scenario p { grid-column:1/-1; } .facts b { font-size:15px; } .footer { align-items:start; } }
+    @media(prefers-reduced-motion:reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Personal RPG Panel</div>
+    <nav class="module-nav" aria-label="Modules"><span>Technology map</span><span>Equipment</span><span>Mainline</span><span class="active" aria-current="page">Wealth</span></nav>
+    <span class="sample">Example data · CNY</span>
+  </header>
+  <main class="shell">
+    <section id="overview">
+      <header class="page-heading"><div><h1>Wealth</h1><p>Your path to financial independence.</p></div><button class="primary" id="open-detail">Detail ↗</button></header>
+      <div class="fire-layout">
+        <section class="panel fire-card" aria-label="FIRE journey">
+          <div class="panel-head"><div class="fire-title"><span class="fire-symbol" aria-hidden="true"></span><h2>FIRE journey</h2></div><label class="rate-select">Withdrawal <select id="quick-rate" aria-label="Withdrawal assumption"><option value="3">3.0%</option><option value="3.5">3.5%</option><option value="4">4.0%</option></select></label></div>
+          <div class="progress-figure"><strong id="fi-progress">15.3%</strong><span>of your independence target</span></div>
+          <div class="amount-row"><div><small>FIRE assets</small><b id="fi-assets">¥420,000</b></div><div><small>Target portfolio</small><b id="fi-target">¥2,742,857</b></div></div>
+          <div class="track" role="progressbar" aria-label="Financial independence progress" aria-valuemin="0" aria-valuemax="100"><span class="fill" id="progress-fill"></span></div>
+          <div class="track-ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+          <div class="fire-foot"><span class="muted">Retirement budget <b id="budget-caption" style="color:var(--ink);font-weight:400">¥8,000 / month</b></span><button class="text-button" id="adjust-plan">Adjust plan ↗</button></div>
+        </section>
+        <div class="side-metrics">
+          <section class="panel"><div class="metric-head"><span>Savings rate</span><span class="period">October 2026</span></div><strong class="metric-value green" id="savings-rate">60.0%</strong><p class="metric-caption"><b id="monthly-surplus">¥12,000</b> saved this month</p><div class="metric-bar"><span id="savings-bar"></span></div><p class="metric-caption" style="margin-top:10px">31 / 31 days recorded</p></section>
+          <section class="panel"><div class="metric-head"><span>Cash runway</span><span class="period">Zero new income</span></div><strong class="metric-value blue" id="cash-runway">15.0 <span style="font-size:17px;letter-spacing:0">months</span></strong><p class="metric-caption"><b id="cash-caption">¥90,000</b> reserve · <span id="essentials-caption">¥6,000 / month</span></p><p class="metric-caption" style="margin-top:10px">Based on essential living costs</p></section>
+        </div>
+      </div>
+      <section class="panel section-gap">
+        <div class="panel-head"><h2>Cash flow calendar</h2><small id="record-coverage">2026</small></div>
+        <div class="calendar-layout">
+          <div class="calendar-scroll"><div class="calendar-inner"><div class="month-labels" aria-hidden="true"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div><div class="calendar-body"><div class="weekdays" aria-hidden="true"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div><div id="calendar" class="calendar-grid" aria-label="Cash flow days"></div></div></div></div>
+          <div class="year-buttons" role="group" aria-label="Activity year"><button data-year="2026">2026</button><button data-year="2025">2025</button><button data-year="2024">2024</button></div>
+        </div>
+        <div class="calendar-legend"><span class="legend-item"><i class="swatch" style="background:#ef8591"></i>Expenses &gt; income</span><span class="legend-item"><i class="swatch" style="background:#50ce96"></i>Income &gt; expenses</span><span class="legend-item"><i class="swatch" style="background:#5f707d"></i>Balanced / missing</span><span class="legend-item"><i class="swatch" style="background:#b1bdc64d"></i>Future</span></div>
+        <div class="calendar-summary"><span>Average daily spending <strong id="daily-average">—</strong></span><span id="average-period"></span></div>
+      </section>
+      <div class="chart-grid section-gap">
+        <section class="panel"><div class="panel-head"><h2>Assets</h2><select id="asset-unit" aria-label="Asset interval"><option value="day">Day</option><option value="month" selected>Month</option><option value="year">Year</option></select></div><div class="chart-number" style="color:var(--blue)" id="net-worth">¥510,000</div><p class="chart-subtitle">Net worth · example balance history</p><div class="chart"><canvas id="assets-chart" tabindex="0" role="img" aria-label="Assets over time"></canvas><p class="chart-help" id="assets-help"></p></div><div class="chart-controls"><button data-pan="assets:-1" aria-label="Previous assets range">‹</button><span id="assets-window"></span><button data-pan="assets:1" aria-label="Next assets range">›</button><button data-reset="assets" aria-label="Reset assets range">↺</button></div><div class="series-legend"><span><i class="line-key" style="background:var(--blue)"></i>Net worth</span><span><i class="line-key" style="background:var(--cyan)"></i>FIRE assets</span></div></section>
+        <section class="panel"><div class="panel-head"><h2><span style="color:var(--green)">Income</span> &amp; <span style="color:var(--red)">expenses</span></h2><select id="flow-unit" aria-label="Cash flow interval"><option value="day">Day</option><option value="month" selected>Month</option><option value="year">Year</option></select></div><div class="chart-number" id="flow-headline">¥12,000</div><p class="chart-subtitle">October net cash flow · transfers tracked separately</p><div class="chart"><canvas id="flow-chart" tabindex="0" role="img" aria-label="Income and expenses over time"></canvas><p class="chart-help" id="flow-help"></p></div><div class="chart-controls"><button data-pan="flow:-1" aria-label="Previous cash flow range">‹</button><span id="flow-window"></span><button data-pan="flow:1" aria-label="Next cash flow range">›</button><button data-reset="flow" aria-label="Reset cash flow range">↺</button></div><div class="series-legend"><span><i class="line-key" style="background:var(--green)"></i>Income</span><span><i class="line-key" style="background:var(--red)"></i>Expenses</span></div></section>
+      </div>
+      <section class="panel section-gap"><div class="panel-head"><h2>Spending by category</h2><select id="category-month" aria-label="Category month"></select></div><div id="categories" class="categories"></div></section>
+      <section class="panel achievements section-gap"><h2>▢ &nbsp; Achievements</h2><span>Coming later</span></section>
+    </section>
+    <section id="detail" hidden>
+      <header class="page-heading"><div><h1>Your FIRE plan</h1><p>Explore a future measured in today's purchasing power.</p></div><button id="back-overview">← Overview</button></header>
+      <div class="detail-grid">
+        <div class="detail-main">
+          <section class="panel projection"><div class="panel-head"><h2>Path to independence</h2><select id="projection-horizon" aria-label="Projection horizon"><option value="20">20 years</option><option value="30" selected>30 years</option><option value="40">40 years</option><option value="60">60 years</option></select></div><p class="chart-subtitle">Three return scenarios · monthly contributions at month-end</p><div class="chart"><canvas id="projection-chart" tabindex="0" role="img" aria-label="FIRE scenario projection"></canvas><p class="chart-help" id="projection-help"></p></div><div class="series-legend"><span><i class="line-key" style="background:#859bad"></i><span id="lower-label">Lower · 0%</span></span><span><i class="line-key" style="background:var(--gold)"></i><span id="plan-label">Plan · 3%</span></span><span><i class="line-key" style="background:var(--cyan)"></i><span id="higher-label">Higher · 5%</span></span><span><i class="line-key" style="background:#d3d8dc"></i>FIRE target</span></div><div id="scenario-results" class="scenario-results"></div><p class="notice" id="contribution-warning"></p></section>
+          <section class="panel section-gap"><h2>Plan assumptions</h2><div class="facts"><div><small>Annual retirement budget</small><b id="annual-budget"></b></div><div><small>Target portfolio</small><b id="detail-target"></b></div><div><small>Opening FIRE assets</small><b id="detail-assets"></b></div><div><small>Planned monthly contribution</small><b id="detail-contribution"></b></div></div><p class="note" style="margin-top:20px">The opening investment balance assumes the entered debt is settled first. Cash reserves are tracked separately. Returns are hypothetical annual returns after inflation and fees. Contributions and spending use today's CNY.</p><p class="note" style="margin-top:10px">The withdrawal assumption sets the portfolio target for portfolio-funded retirement spending. The three accumulation scenarios compare assumptions you can edit.</p></section>
+          <section class="panel section-gap"><div class="panel-head"><h2>Selected day</h2><input type="date" id="selected-day" aria-label="Selected day" min="2024-09-01" max="2026-11-18"></div><div id="day-ledger"></div></section>
+        </div>
+        <aside class="panel detail-form"><h2>Adjust the example</h2><p class="note" style="margin-top:7px">Changes update the plan and stay in this browser.</p><form id="plan-form"><div class="form-group"><h3>Assets &amp; cash</h3><div class="fields" id="asset-fields"></div></div><div class="form-group"><h3>Retirement plan</h3><div class="fields" id="retirement-fields"></div></div><div class="form-group"><h3>Monthly cash flow</h3><div class="fields" id="cashflow-fields"></div></div></form></aside>
+      </div>
+      <section class="panel achievements section-gap"><h2>▢ &nbsp; Achievements</h2><span>Placeholder for future milestones</span></section>
+    </section>
+    <footer class="footer"><span>Interactive preview · example records through Nov 18, 2026.</span><button class="text-button" id="reset-demo">Reset demo</button></footer>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script>
+    "use strict";
+    const TODAY = "2026-11-18";
+    const FIRST = "2024-09-01";
+    const STORE = "wealth-fire-preview-v1";
+    const defaults = { portfolio: 48e4, debt: 6e4, cash: 9e4, retirementBudget: 8e3, essentials: 6e3, income: 2e4, expense: 8e3, contribution: 8e3, withdrawal: 3.5, realReturn: 3, year: 2026, categoryMonth: "2026-10", selectedDay: "2026-10-15", assetUnit: "month", flowUnit: "month", horizon: 30, page: "overview" };
+    const fieldDefinitions = [
+      ["portfolio", "Portfolio value", "asset", 0, 1e9, 1],
+      ["debt", "Debt to settle", "asset", 0, 1e9, 1],
+      ["cash", "Cash reserve", "asset", 0, 1e9, 1],
+      ["retirementBudget", "Retirement monthly budget", "retirement", 1, 1e7, 1],
+      ["withdrawal", "Withdrawal assumption (%)", "retirement", 0.5, 10, 0.1],
+      ["realReturn", "Annual real return (%)", "retirement", -10, 15, 0.1],
+      ["contribution", "Monthly contribution", "retirement", 0, 1e7, 1],
+      ["income", "Monthly take-home income", "cashflow", 0, 1e7, 1],
+      ["expense", "Monthly living expenses", "cashflow", 0, 1e7, 1],
+      ["essentials", "Monthly essentials", "cashflow", 0, 1e7, 1]
+    ];
+    let state = { ...defaults };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (saved && typeof saved === "object") {
+        for (const [key, , , min, max] of fieldDefinitions) if (Number.isFinite(saved[key]) && saved[key] >= min && saved[key] <= max) state[key] = saved[key];
+        for (const key of ["year", "categoryMonth", "selectedDay", "assetUnit", "flowUnit", "horizon", "page"]) if (typeof saved[key] === typeof defaults[key]) state[key] = saved[key];
+      }
+    } catch {
+    }
+    if (![2024, 2025, 2026].includes(state.year)) state.year = 2026;
+    for (const key of ["assetUnit", "flowUnit"]) if (!["day", "month", "year"].includes(state[key])) state[key] = "month";
+    if (![20, 30, 40, 60].includes(state.horizon)) state.horizon = 30;
+    if (!/^202[456]-\d{2}$/.test(state.categoryMonth)) state.categoryMonth = "2026-10";
+    if (!/^202[456]-\d{2}-\d{2}$/.test(state.selectedDay)) state.selectedDay = "2026-10-15";
+    const $ = (selector) => document.querySelector(selector);
+    const money = (value) => "\xA5" + Math.round(value).toLocaleString("en-US");
+    const short = (value) => Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+    const iso = (date) => date.toISOString().slice(0, 10);
+    const addDays = (text, n) => {
+      const date = /* @__PURE__ */ new Date(text + "T00:00:00Z");
+      date.setUTCDate(date.getUTCDate() + n);
+      return iso(date);
+    };
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+    const planAssets = () => state.portfolio - state.debt;
+    const target = () => state.retirementBudget * 12 / (state.withdrawal / 100);
+    function save() {
+      try {
+        localStorage.setItem(STORE, JSON.stringify(state));
+      } catch {
+      }
+    }
+    function toast(text) {
+      $("#toast").textContent = text;
+      $("#toast").hidden = false;
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => $("#toast").hidden = true, 2300);
+    }
+    let records = /* @__PURE__ */ new Map();
+    function buildRecords() {
+      records = /* @__PURE__ */ new Map();
+      for (let month = FIRST.slice(0, 7); month <= TODAY.slice(0, 7); ) {
+        const start = month + "-01", next = /* @__PURE__ */ new Date(start + "T00:00:00Z");
+        next.setUTCMonth(next.getUTCMonth() + 1);
+        const end = addDays(iso(next), -1), days = [];
+        for (let date = start; date <= end; date = addDays(date, 1)) if (month === "2026-10" || Number(date.slice(-2)) % 17 !== 0) days.push(date);
+        const weights = days.map((date, index) => 1 + 0.4 * Math.sin(index * 1.8 + Number(month.slice(-2))));
+        const weightTotal = weights.reduce((a, b) => a + b, 0);
+        let assigned = 0;
+        days.forEach((date, index) => {
+          const expense = index === days.length - 1 ? Math.round(state.expense * 100) - assigned : Math.round(state.expense * 100 * weights[index] / weightTotal);
+          assigned += expense;
+          if (date <= TODAY) records.set(date, { expense: expense / 100, income: date.endsWith("-05") ? state.income : 0 });
+        });
+        month = iso(next).slice(0, 7);
+      }
+    }
+    function renderCalendar() {
+      const first = state.year + "-01-01", last = state.year + "-12-31";
+      const offset = ((/* @__PURE__ */ new Date(first + "T00:00:00Z")).getUTCDay() + 6) % 7;
+      const yearRecords = [...records].filter(([date]) => date.startsWith(String(state.year)));
+      const maximum = Math.max(1, ...yearRecords.map(([, record]) => Math.abs(record.income - record.expense)));
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < offset; i++) {
+        const cell = document.createElement("span");
+        cell.className = "day padding";
+        fragment.append(cell);
+      }
+      for (let date = first; date <= last; date = addDays(date, 1)) {
+        const cell = document.createElement("button"), record = records.get(date), net = record ? record.income - record.expense : 0;
+        cell.className = "day";
+        cell.type = "button";
+        cell.dataset.date = date;
+        if (date > TODAY) cell.classList.add("future");
+        else if (record && net !== 0) {
+          const lightness = 27 + 48 * Math.log1p(Math.abs(net)) / Math.log1p(maximum);
+          cell.style.background = `hsl(${net > 0 ? 151 : 350} 49% ${lightness}%)`;
+        }
+        const description = date + (record ? ` \xB7 Income ${money(record.income)} \xB7 Expenses ${money(record.expense)}` : date > TODAY ? " \xB7 Future date" : " \xB7 No record");
+        cell.title = description;
+        cell.setAttribute("aria-label", description);
+        cell.addEventListener("click", () => {
+          state.selectedDay = date;
+          $("#selected-day").value = date;
+          renderDay();
+          showPage("detail");
+        });
+        fragment.append(cell);
+      }
+      $("#calendar").replaceChildren(fragment);
+      document.querySelectorAll("[data-year]").forEach((button) => button.setAttribute("aria-pressed", String(Number(button.dataset.year) === state.year)));
+      const elapsedEnd = last < TODAY ? last : TODAY;
+      const count = Math.floor((Date.parse(elapsedEnd) - Date.parse(first)) / 864e5) + 1;
+      $("#record-coverage").textContent = yearRecords.length + " / " + Math.max(0, count) + " days recorded";
+      const expense = [...records.values()].reduce((sum, record) => sum + record.expense, 0);
+      const calendarDays = Math.round((Date.parse(TODAY) - Date.parse(FIRST)) / 864e5) + 1;
+      $("#daily-average").textContent = money(expense / calendarDays);
+      $("#average-period").textContent = FIRST + " \u2013 " + TODAY + " \xB7 " + calendarDays + " calendar days";
+    }
+    function scenario(rate) {
+      const opening = planAssets(), goal = target();
+      if (opening < 0) return { rate, values: [], months: null };
+      const monthlyRate = Math.pow(1 + rate / 100, 1 / 12) - 1;
+      const values = [opening];
+      let balance = opening, months = opening >= goal ? 0 : null;
+      for (let month = 1; month <= 720; month++) {
+        balance = balance * (1 + monthlyRate) + state.contribution;
+        if (months === null && balance >= goal) months = month;
+        if (month % 12 === 0) values.push(balance);
+      }
+      return { rate, values, months };
+    }
+    function scenarios() {
+      return [scenario(state.realReturn - 3), scenario(state.realReturn), scenario(state.realReturn + 2)];
+    }
+    function renderMetrics() {
+      const assets = planAssets(), goal = target(), progress = assets / goal * 100;
+      $("#fi-progress").textContent = progress.toFixed(1) + "%";
+      $("#fi-assets").textContent = money(assets);
+      $("#fi-target").textContent = money(goal);
+      $("#progress-fill").style.width = clamp(progress, 0, 100) + "%";
+      $(".track").setAttribute("aria-valuenow", String(clamp(progress, 0, 100)));
+      $("#budget-caption").textContent = money(state.retirementBudget) + " / month";
+      const rate = state.income > 0 ? (state.income - state.expense) / state.income * 100 : null;
+      $("#savings-rate").textContent = rate === null ? "\u2014" : rate.toFixed(1) + "%";
+      $("#savings-bar").style.width = clamp(rate || 0, 0, 100) + "%";
+      $("#monthly-surplus").textContent = money(state.income - state.expense);
+      $("#cash-runway").replaceChildren(document.createTextNode(state.essentials > 0 ? (state.cash / state.essentials).toFixed(1) + " " : "\u2014 "));
+      const unit = document.createElement("span");
+      unit.textContent = "months";
+      unit.style.cssText = "font-size:17px;letter-spacing:0";
+      $("#cash-runway").append(unit);
+      $("#cash-caption").textContent = money(state.cash);
+      $("#essentials-caption").textContent = money(state.essentials) + " / month";
+      $("#net-worth").textContent = money(state.portfolio + state.cash - state.debt);
+      $("#flow-headline").textContent = money(state.income - state.expense);
+      $("#annual-budget").textContent = money(state.retirementBudget * 12);
+      $("#detail-target").textContent = money(goal);
+      $("#detail-assets").textContent = money(assets);
+      $("#detail-contribution").textContent = money(state.contribution);
+      const results = $("#scenario-results");
+      results.replaceChildren();
+      scenarios().forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "scenario" + (index === 1 ? " plan" : "");
+        const label = document.createElement("small");
+        label.textContent = ["Lower return", "Plan assumption", "Higher return"][index] + " \xB7 " + item.rate.toFixed(1) + "%";
+        const strong = document.createElement("strong");
+        strong.textContent = assets < 0 ? "Settle debt first" : item.months === 0 ? "Target reached" : item.months === null ? "Beyond 60 years" : (item.months / 12).toFixed(1) + " years";
+        const note = document.createElement("p");
+        if (item.months !== null && item.months > 0) {
+          const date = /* @__PURE__ */ new Date(TODAY + "T00:00:00Z");
+          date.setUTCMonth(date.getUTCMonth() + item.months);
+          note.textContent = "Around " + date.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+        } else note.textContent = assets < 0 ? "Enter a positive opening investment balance." : item.months === 0 ? "Opening assets cover the current target." : "Goal not reached within this scenario.";
+        card.append(label, strong, note);
+        results.append(card);
+      });
+      $("#lower-label").textContent = "Lower \xB7 " + (state.realReturn - 3).toFixed(1) + "%";
+      $("#plan-label").textContent = "Plan \xB7 " + state.realReturn.toFixed(1) + "%";
+      $("#higher-label").textContent = "Higher \xB7 " + (state.realReturn + 2).toFixed(1) + "%";
+      const surplus = state.income - state.expense;
+      $("#contribution-warning").textContent = state.contribution > surplus ? "Planned contributions exceed the example monthly surplus by " + money(state.contribution - surplus) + "." : "";
+      const quick = $("#quick-rate");
+      if (![...quick.options].some((option) => Number(option.value) === state.withdrawal)) {
+        const option = new Option(state.withdrawal.toFixed(1) + "%", state.withdrawal);
+        quick.add(option);
+      }
+      quick.value = String(state.withdrawal);
+    }
+    function renderCategories() {
+      const total = [...records].filter(([date]) => date.startsWith(state.categoryMonth)).reduce((sum, [, r]) => sum + r.expense, 0);
+      const categories = [["Housing", 0.4, "#79adff"], ["Food", 0.275, "#69d6ca"], ["Transport", 0.1, "#e6be7a"], ["Learning", 0.125, "#b29ce0"], ["Other", 0.1, "#92a6b7"]];
+      $("#categories").replaceChildren();
+      for (const [name, fraction, color] of categories) {
+        const item = document.createElement("div");
+        item.className = "category";
+        item.innerHTML = '<p><i class="swatch"></i><span></span></p><strong></strong><div class="bar"><span></span></div>';
+        item.querySelector("i").style.background = color;
+        item.querySelector("p span").textContent = name;
+        item.querySelector("strong").textContent = money(total * fraction);
+        item.querySelector(".bar span").style.cssText = "width:" + fraction * 100 + "%;background:" + color;
+        $("#categories").append(item);
+      }
+    }
+    function renderDay() {
+      const record = records.get(state.selectedDay), ledger = $("#day-ledger");
+      ledger.replaceChildren();
+      if (!record) {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = state.selectedDay > TODAY ? "Future date." : "No example record for this day.";
+        ledger.append(p);
+        return;
+      }
+      for (const [name, value, color] of [["Income", record.income, "var(--green)"], ["Expenses", record.expense, "var(--red)"], ["Net cash flow", record.income - record.expense, "var(--ink)"]]) {
+        const row = document.createElement("div");
+        row.className = "day-record";
+        const label = document.createElement("span"), amount = document.createElement("span");
+        label.textContent = name;
+        amount.textContent = money(value);
+        amount.style.color = color;
+        row.append(label, amount);
+        ledger.append(row);
+      }
+    }
+    function aggregate(unit) {
+      const rows = /* @__PURE__ */ new Map();
+      for (const [date, record] of records) {
+        const key = unit === "year" ? date.slice(0, 4) : unit === "month" ? date.slice(0, 7) : date;
+        if (!rows.has(key)) rows.set(key, { label: key, values: [0, 0] });
+        const row = rows.get(key);
+        row.values[0] += record.income;
+        row.values[1] += record.expense;
+      }
+      return [...rows.values()];
+    }
+    function history(unit) {
+      const rows = aggregate(unit), latest = state.portfolio + state.cash - state.debt;
+      return rows.map((row, index) => {
+        const fraction = (index + 1) / rows.length;
+        const factor = 0.23 + 0.77 * fraction + 0.035 * Math.sin(index * 1.8) * (1 - fraction);
+        return { label: row.label, values: [latest * factor, planAssets() * factor] };
+      });
+    }
+    function smoothLine(context, points) {
+      if (!points.length) return;
+      const slopes = points.slice(1).map((point, index) => (point.y - points[index].y) / (point.x - points[index].x));
+      const tangents = points.map((_, index) => {
+        if (index === 0) return slopes[0] || 0;
+        if (index === points.length - 1) return slopes[index - 1];
+        const before = slopes[index - 1], after = slopes[index];
+        return before * after <= 0 ? 0 : 2 / (1 / before + 1 / after);
+      });
+      slopes.forEach((slope, index) => {
+        if (slope === 0) {
+          tangents[index] = 0;
+          tangents[index + 1] = 0;
+          return;
+        }
+        const a = tangents[index] / slope, b = tangents[index + 1] / slope, norm = Math.hypot(a, b);
+        if (norm > 3) {
+          tangents[index] = 3 * a / norm * slope;
+          tangents[index + 1] = 3 * b / norm * slope;
+        }
+      });
+      context.moveTo(points[0].x, points[0].y);
+      for (let index = 1; index < points.length; index++) {
+        const before = points[index - 1], point = points[index], step = (point.x - before.x) / 3;
+        context.bezierCurveTo(before.x + step, before.y + tangents[index - 1] * step, point.x - step, point.y - tangents[index] * step, point.x, point.y);
+      }
+    }
+    class Plot {
+      constructor(id, provide, colors, labels, projection = false) {
+        this.id = id;
+        this.canvas = $("#" + id + "-chart");
+        this.provide = provide;
+        this.colors = colors;
+        this.labels = labels;
+        this.projection = projection;
+        this.count = projection ? state.horizon + 1 : 30;
+        this.end = null;
+        this.canvas.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          this.canvas.focus({ preventScroll: true });
+          this.drag = { id: event.pointerId, x: event.clientX, end: this.end };
+          this.canvas.setPointerCapture(event.pointerId);
+        });
+        this.canvas.addEventListener("pointermove", (event) => {
+          if (this.drag) {
+            const delta = Math.round((this.drag.x - event.clientX) / this.width * (this.count - 1));
+            this.end = clamp(this.drag.end + delta, this.minEnd, this.points.length - 1);
+            this.draw();
+            return;
+          }
+          this.readout(event.clientX);
+        });
+        const release = (event) => {
+          if (this.drag?.id !== event.pointerId) return;
+          this.drag = null;
+          if (this.canvas.hasPointerCapture(event.pointerId)) this.canvas.releasePointerCapture(event.pointerId);
+        };
+        this.canvas.addEventListener("pointerup", release);
+        this.canvas.addEventListener("pointercancel", release);
+        this.canvas.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") this.canvas.blur();
+          else if (["+", "=", "-", "0", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+            if (event.key === "0") this.reset();
+            else if (event.key === "ArrowLeft") this.pan(-1);
+            else if (event.key === "ArrowRight") this.pan(1);
+            else this.zoom(event.key === "-" ? 120 : -120, 0.5);
+          } else return;
+          event.preventDefault();
+        });
+        document.addEventListener("wheel", (event) => {
+          if (document.activeElement !== this.canvas || !event.deltaY || event.ctrlKey || event.metaKey) return;
+          event.preventDefault();
+          const box = this.canvas.getBoundingClientRect();
+          const fraction = event.target === this.canvas ? clamp((event.clientX - box.left - 57) / (box.width - 72), 0, 1) : 0.5;
+          this.zoom(event.deltaY * (event.deltaMode === 1 ? 16 : 1), fraction);
+        }, { passive: false });
+        new ResizeObserver(() => this.draw()).observe(this.canvas.parentElement);
+      }
+      zoom(delta, fraction) {
+        const maximum = this.projection ? 61 : Math.max(30, this.points.length), minimum = this.projection ? 6 : 5;
+        const count = clamp(Math.round(this.count * Math.exp(clamp(delta, -300, 300) * 2e-3)), minimum, maximum);
+        const anchor = this.end - (this.count - 1) * (1 - fraction);
+        this.count = count;
+        this.end = clamp(Math.round(anchor + (count - 1) * (1 - fraction)), Math.min(count, this.points.length) - 1, this.points.length - 1);
+        this.draw();
+      }
+      pan(direction) {
+        this.end = clamp(this.end + direction * Math.max(1, this.count - 1), this.minEnd, this.points.length - 1);
+        this.draw();
+      }
+      reset() {
+        this.count = this.projection ? state.horizon + 1 : 30;
+        this.end = this.projection ? state.horizon : null;
+        this.draw();
+      }
+      draw() {
+        if (!this.canvas.getClientRects().length) return;
+        this.points = this.provide();
+        if (this.end === null) this.end = this.projection ? state.horizon : this.points.length - 1;
+        this.minEnd = Math.max(0, Math.min(this.count, this.points.length) - 1);
+        this.end = clamp(this.end, this.minEnd, Math.max(0, this.points.length - 1));
+        const bounds = this.canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+        this.width = bounds.width;
+        const height = bounds.height;
+        this.canvas.width = Math.round(this.width * ratio);
+        this.canvas.height = Math.round(height * ratio);
+        const context = this.canvas.getContext("2d");
+        context.scale(ratio, ratio);
+        context.clearRect(0, 0, this.width, height);
+        const left = 57, right = this.width - 15, top = 15, bottom = height - 30, start = this.end - this.count + 1;
+        this.visible = Array.from({ length: this.count }, (_, index) => this.points[start + index]);
+        const values = this.visible.flatMap((point) => point ? point.values : []);
+        if (this.projection) values.push(target());
+        const minimum = Math.min(0, ...values), maximum = Math.max(1, ...values), span = maximum - minimum;
+        const low = minimum < 0 ? minimum - span * 0.06 : 0, high = maximum + span * 0.12;
+        const x = (index) => left + index / (this.count - 1) * (right - left), y = (value) => bottom - (value - low) / (high - low) * (bottom - top);
+        context.font = "10px Segoe UI";
+        context.textAlign = "right";
+        for (let tick = 0; tick < 4; tick++) {
+          const value = low + (high - low) * tick / 3;
+          context.strokeStyle = "#27404d";
+          context.lineWidth = 0.7;
+          context.beginPath();
+          context.moveTo(left, y(value));
+          context.lineTo(right, y(value));
+          context.stroke();
+          context.fillStyle = "#91a8b8";
+          context.fillText(short(value), left - 9, y(value) + 3);
+        }
+        if (this.projection) {
+          context.setLineDash([5, 5]);
+          context.strokeStyle = "#c3ced4";
+          context.beginPath();
+          context.moveTo(left, y(target()));
+          context.lineTo(right, y(target()));
+          context.stroke();
+          context.setLineDash([]);
+          context.textAlign = "left";
+          context.fillStyle = "#c3ced4";
+          context.fillText("FIRE target", left + 7, y(target()) - 7);
+        }
+        this.colors.forEach((color, series) => {
+          context.beginPath();
+          let segment = [];
+          this.visible.forEach((point, index) => {
+            if (!point) {
+              smoothLine(context, segment);
+              segment = [];
+              return;
+            }
+            segment.push({ x: x(index), y: y(point.values[series]) });
+          });
+          smoothLine(context, segment);
+          context.strokeStyle = color;
+          context.lineWidth = series === 1 ? 2.5 : 1.9;
+          context.lineJoin = "round";
+          context.stroke();
+        });
+        context.fillStyle = "#91a8b8";
+        context.textAlign = "center";
+        for (const index of [0, Math.floor((this.count - 1) / 2), this.count - 1]) {
+          const point = this.visible[index];
+          const label = point ? point.label : "";
+          context.textAlign = index === 0 ? "left" : index === this.count - 1 ? "right" : "center";
+          context.fillText(label, x(index), height - 8);
+        }
+        if (!this.points.length) {
+          context.fillStyle = "#92a6b7";
+          context.textAlign = "center";
+          context.fillText("Settle the entered debt to explore this projection.", this.width / 2, height / 2);
+        }
+        this.canvas.dataset.periods = String(this.count);
+        this.canvas.dataset.end = String(this.end);
+        $("#" + this.id + "-help").textContent = "Click to select \xB7 scroll to zoom \xB7 click outside to exit";
+        const range = $("#" + this.id + "-window");
+        if (range) range.textContent = this.count + " " + (this.id === "assets" ? state.assetUnit : state.flowUnit) + " periods";
+      }
+      readout(clientX) {
+        const index = clamp(Math.round((clientX - this.canvas.getBoundingClientRect().left - 57) / (this.width - 72) * (this.count - 1)), 0, this.count - 1), point = this.visible?.[index];
+        if (point) $("#" + this.id + "-help").textContent = point.label + " \xB7 " + point.values.map((value, i) => this.labels[i] + " " + money(value)).join(" \xB7 ");
+      }
+    }
+    const charts = {
+      assets: new Plot("assets", () => history(state.assetUnit), ["#79adff", "#69d6ca"], ["Net worth", "FIRE assets"]),
+      flow: new Plot("flow", () => aggregate(state.flowUnit), ["#50ce96", "#ef8591"], ["Income", "Expenses"]),
+      projection: new Plot("projection", () => {
+        const rows = scenarios();
+        if (!rows[0].values.length) return [];
+        return rows[0].values.map((_, index) => ({ label: String(2026 + index), values: rows.map((row) => row.values[index]) }));
+      }, ["#859bad", "#e6be7a", "#69d6ca"], ["Lower", "Plan", "Higher"], true)
+    };
+    let overviewScroll = 0;
+    function showPage(page) {
+      if (page === "detail" && state.page !== "detail") overviewScroll = window.scrollY;
+      state.page = page;
+      $("#overview").hidden = page === "detail";
+      $("#detail").hidden = page !== "detail";
+      window.scrollTo(0, page === "detail" ? 0 : overviewScroll);
+      save();
+      requestAnimationFrame(() => Object.values(charts).forEach((chart) => chart.draw()));
+    }
+    function render() {
+      buildRecords();
+      renderMetrics();
+      renderCalendar();
+      renderCategories();
+      renderDay();
+      Object.values(charts).forEach((chart) => chart.draw());
+      save();
+    }
+    for (const [key, label, group, min, max, step] of fieldDefinitions) {
+      const wrapper = document.createElement("label");
+      wrapper.className = "field";
+      wrapper.textContent = label;
+      const input = document.createElement("input");
+      input.type = "number";
+      input.id = key;
+      input.name = key;
+      input.min = min;
+      input.max = max;
+      input.step = step;
+      input.value = state[key];
+      input.required = true;
+      input.addEventListener("input", () => {
+        const value = input.valueAsNumber;
+        if (!input.checkValidity() || !Number.isFinite(value)) return;
+        state[key] = value;
+        render();
+      });
+      wrapper.append(input);
+      $("#" + (group === "asset" ? "asset" : group === "retirement" ? "retirement" : "cashflow") + "-fields").append(wrapper);
+    }
+    $("#plan-form").addEventListener("submit", (event) => event.preventDefault());
+    $("#open-detail").addEventListener("click", () => showPage("detail"));
+    $("#adjust-plan").addEventListener("click", () => showPage("detail"));
+    $("#back-overview").addEventListener("click", () => showPage("overview"));
+    $("#quick-rate").addEventListener("change", (event) => {
+      state.withdrawal = Number(event.target.value);
+      $("#withdrawal").value = state.withdrawal;
+      render();
+    });
+    document.querySelectorAll("[data-year]").forEach((button) => button.addEventListener("click", () => {
+      state.year = Number(button.dataset.year);
+      renderCalendar();
+      save();
+    }));
+    for (const [element, key, chartName] of [["asset-unit", "assetUnit", "assets"], ["flow-unit", "flowUnit", "flow"]]) {
+      $("#" + element).value = state[key];
+      $("#" + element).addEventListener("change", (event) => {
+        state[key] = event.target.value;
+        charts[chartName].end = null;
+        charts[chartName].count = 30;
+        charts[chartName].draw();
+        save();
+      });
+    }
+    document.querySelectorAll("[data-pan]").forEach((button) => button.addEventListener("click", () => {
+      const [name, direction] = button.dataset.pan.split(":");
+      charts[name].pan(Number(direction));
+    }));
+    document.querySelectorAll("[data-reset]").forEach((button) => button.addEventListener("click", () => charts[button.dataset.reset].reset()));
+    for (let month = TODAY.slice(0, 7); month >= FIRST.slice(0, 7); ) {
+      const date = /* @__PURE__ */ new Date(month + "-01T00:00:00Z");
+      $("#category-month").add(new Option(date.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }), month));
+      date.setUTCMonth(date.getUTCMonth() - 1);
+      month = iso(date).slice(0, 7);
+    }
+    $("#category-month").value = state.categoryMonth;
+    $("#category-month").addEventListener("change", (event) => {
+      state.categoryMonth = event.target.value;
+      renderCategories();
+      save();
+    });
+    $("#selected-day").value = state.selectedDay;
+    $("#selected-day").addEventListener("change", (event) => {
+      if (event.target.checkValidity()) {
+        state.selectedDay = event.target.value;
+        renderDay();
+        save();
+      }
+    });
+    $("#projection-horizon").value = state.horizon;
+    $("#projection-horizon").addEventListener("change", (event) => {
+      state.horizon = Number(event.target.value);
+      charts.projection.reset();
+      save();
+    });
+    $("#reset-demo").addEventListener("click", () => {
+      state = { ...defaults };
+      for (const [key] of fieldDefinitions) $("#" + key).value = state[key];
+      $("#category-month").value = state.categoryMonth;
+      $("#selected-day").value = state.selectedDay;
+      $("#asset-unit").value = state.assetUnit;
+      $("#flow-unit").value = state.flowUnit;
+      $("#projection-horizon").value = state.horizon;
+      Object.values(charts).forEach((chart) => {
+        chart.end = null;
+        chart.count = chart.projection ? 31 : 30;
+      });
+      render();
+      showPage("overview");
+      toast("Example plan reset");
+    });
+    window.wealthFireDemo = { get state() {
+      return { ...state };
+    }, metrics: () => ({ target: target(), assets: planAssets(), progress: planAssets() / target() * 100, savings: state.income > 0 ? (state.income - state.expense) / state.income * 100 : null, runway: state.essentials > 0 ? state.cash / state.essentials : null }), scenarios, charts };
+    render();
+    showPage(state.page === "detail" ? "detail" : "overview");
+      </script>
+</body>
+</html>

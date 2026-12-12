@@ -1,0 +1,11 @@
+{
+	"id": "personal-rpg-panel",
+	"name": "Personal RPG Panel",
+	"version": "1.0.0",
+	"minAppVersion": "1.7.2",
+	"description": "A personal RPG-style status panel for skills, equipment, mainline goals, and wealth signals.",
+	"author": "nkyeah",
+	"authorUrl": "",
+	"fundingUrl": "",
+	"isDesktopOnly": false
+}

@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import esbuild from 'esbuild';
+import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+await mkdir('.tmp-resolution', { recursive: true });
+await esbuild.build({ stdin: { contents: "export * from './src/extractionCheckpoint'; export {OutputTruncated, WorkPaused} from './src/requestQueue';", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: '.tmp-resolution/checkpoint.mjs' });
+const { extractWithCheckpoint, OutputTruncated, WorkPaused } = await import(pathToFileURL(resolve('.tmp-resolution/checkpoint.mjs')));
+let disk = { version: 1, signature: 'same', chunks: {} };
+const calls = new Map(); let failRight = true;
+const text = 'A'.repeat(8000);
+const extract = async (chunk, span) => {
+  calls.set(span, (calls.get(span) ?? 0) + 1);
+  if (chunk.length > 4500) throw new OutputTruncated();
+  if (span.startsWith('3880:') && failRight) throw Error('endpoint failed');
+  return [span];
+};
+const save = async state => { disk = structuredClone(state); };
+await assert.rejects(extractWithCheckpoint(text, structuredClone(disk), extract, save, 2), /endpoint failed/);
+assert.equal(disk.chunks['0:8000'].status, 'split');
+assert.equal(disk.chunks['0:4120'].status, 'done');
+failRight = false;
+assert.deepEqual(await extractWithCheckpoint(text, structuredClone(disk), extract, save, 2), ['0:4120', '3880:8000']);
+assert.equal(calls.get('0:8000'), 1, 'never resubmit the known truncated parent');
+assert.equal(calls.get('0:4120'), 1, 'successful split leaf survives restart');
+assert.equal(calls.get('3880:8000'), 2);
+
+let attempts = 0;
+await assert.rejects(extractWithCheckpoint(text, { version: 1, signature: 'new', chunks: {} }, async () => { attempts++; throw new OutputTruncated(); }, async () => {}, 2), OutputTruncated);
+assert.ok(attempts <= 6, 'permanent truncation cannot recurse forever');
+const paused = { version: 1, signature: 'pause', chunks: {} };
+await assert.rejects(extractWithCheckpoint(text, paused, async () => { throw new WorkPaused('timeout', true); }, async () => {}, 2), WorkPaused);
+assert.equal(paused.chunks['0:8000'].status, 'split');
+await assert.rejects(extractWithCheckpoint('LoRA', { version: 1, signature: 'disk', chunks: {} }, async () => ['LoRA'], async () => { throw Error('disk full'); }, 2), /disk full/);
+console.log('PASS adaptive checkpoints: split-leaf restart, parent reuse, overlap, bounded permanent truncation, smaller resume, disk failure propagation');

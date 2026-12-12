@@ -1,0 +1,26 @@
+name: Wealth MCP
+
+on:
+  push:
+    paths: ['mcp/wealth/**', 'src/wealth.ts', '.github/workflows/wealth-mcp.yml']
+  pull_request:
+    paths: ['mcp/wealth/**', 'src/wealth.ts', '.github/workflows/wealth-mcp.yml']
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: mcp/wealth
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mcp/wealth/package-lock.json
+      - run: npm ci
+      - run: npm test
