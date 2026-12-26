@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 globalThis.window = globalThis;
+globalThis.document = { visibilityState: 'visible' };
 await esbuild.build({
   stdin: { contents: "export {default as PanelPlugin} from './src/main'; export {TFile} from 'obsidian';", resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, format: 'esm', platform: 'node', loader: { '.png': 'dataurl' }, outfile: '.tmp-resolution/startup.mjs',
@@ -18,6 +19,7 @@ await esbuild.build({
         addRibbonIcon(){this.ribbon=true;}
         addCommand(command){this.commands.push(command);}
         registerEvent(){}
+        registerDomEvent(target,event,callback){ this.events ??= {}; this.events[event]=callback; }
         addSettingTab(tab){this.settingsTabs.push(tab);}
       }
       export class App {} export class ItemView {} export function setIcon() {} export class Setting {}
@@ -45,7 +47,7 @@ function host() {
     delete: async entry => files.delete(entry.path),
   } };
   const emit = (event, path, oldPath, folder = false) => listeners.get(event)(folder ? { path } : new TFile(path), oldPath);
-  return { app, callbacks, state, emit };
+  return { app, callbacks, state, emit, file };
 }
 
 const cold = host(), plugin = new PanelPlugin(cold.app);
@@ -229,3 +231,98 @@ await advance(30000);
 assert.equal(builds.length, 13);
 assert.equal(clocks.size, 0);
 console.log('PASS automatic technology updates: shared source scope, output isolation, rename/delete, debounce, opt-out, busy follow-up, manual build and unload');
+
+// Drive both the wall clock and timers locally, without waiting for an actual midnight.
+const RealDate = Date;
+time = new Date(2026, 11, 31, 23, 59).getTime();
+globalThis.Date = class extends RealDate {
+  constructor(...args) { super(...(args.length ? args : [time])); }
+  static now() { return time; }
+};
+const dailyCalls = { diary: 0, graph: 0 };
+let stored = {
+  dataFolder: 'RPG', analysisFolders: 'ML', mainlineDiaryFolders: ['Diary'],
+  llmEndpoints: [{ enabled: true, url: 'https://offline.invalid', model: 'test' }],
+};
+async function dailyHost() {
+  const { app, callbacks, state, file } = host();
+  const p = new PanelPlugin(app);
+  p.loadData = async () => structuredClone(stored);
+  p.saveData = async value => { stored = structuredClone(value); };
+  p.getDiaryService = () => ({ scan: async () => {
+    dailyCalls.diary++;
+    return { pending: [], errors: [] };
+  } });
+  p.getService = () => ({ build: async full => {
+    assert.equal(full, false, 'shared updates must be incremental');
+    dailyCalls.graph++;
+    return { graph: { concepts: [], edges: [] }, processedFiles: 0, failedFiles: [] };
+  } });
+  await p.onload();
+  assert.equal(clocks.size, 0, 'do not start the scheduler before vault initialization');
+  state.ready = true;
+  for (const dir of ['ML', 'Diary']) {
+    await app.vault.createFolder(dir);
+    file(dir + '/note.md', 'Local test');
+  }
+  app.vault.getMarkdownFiles = () => app.vault.getFiles().filter(f => f.extension === 'md');
+  callbacks.forEach(callback => callback());
+  await p.initializeData();
+  return p;
+}
+try {
+  const daily = await dailyHost();
+  assert.equal(daily.settings.dailyUpdatesEnabled, false, 'existing installations must opt in');
+  assert.equal(clocks.size, 0);
+  await daily.setDailyUpdates(true);
+  assert.equal(stored.dailyUpdatesEnabled, true);
+  assert.deepEqual(dailyCalls, { diary: 0, graph: 0 }, 'enabling schedules the next midnight');
+  const command = daily.commands.find(c => c.id === 'update-mainline-and-technology');
+  assert.ok(command);
+  if (command.callback) await command.callback();
+  else command.checkCallback(false);
+  await advance(59999);
+  assert.deepEqual(dailyCalls, { diary: 1, graph: 1 }, 'manual command runs both modules before midnight');
+  await advance(1);
+  assert.deepEqual(dailyCalls, { diary: 2, graph: 2 }, 'manual updates do not displace local midnight');
+  assert.equal(stored.lastDailyUpdate, '2027-01-01');
+  daily.buildRunning = true;
+  await advance(new Date(2027, 0, 2).getTime() - time);
+  assert.deepEqual(dailyCalls, { diary: 2, graph: 2 }, 'busy work defers the scheduled update');
+  daily.buildRunning = false;
+  await advance(60000);
+  assert.deepEqual(dailyCalls, { diary: 3, graph: 3 });
+  assert.equal(stored.lastDailyUpdate, '2027-01-02');
+  daily.onunload();
+  assert.equal(clocks.size, 0);
+
+  time = new Date(2027, 0, 6, 9).getTime();
+  const resumed = await dailyHost();
+  await advance(60000);
+  assert.deepEqual(dailyCalls, { diary: 4, graph: 4 }, 'several missed days need one catch-up');
+  assert.equal(stored.lastDailyUpdate, '2027-01-06');
+  resumed.onunload();
+  const reopened = await dailyHost();
+  await advance(60000);
+  assert.deepEqual(dailyCalls, { diary: 4, graph: 4 }, 'same-day restart must not repeat the catch-up');
+  time = new Date(2027, 0, 7, 10).getTime();
+  reopened.events.focus();
+  reopened.events.focus();
+  await advance(0);
+  assert.deepEqual(dailyCalls, { diary: 5, graph: 5 }, 'waking after midnight runs once even across focus bursts');
+  await reopened.setDailyUpdates(false);
+  await advance(new Date(2027, 0, 8, 1).getTime() - time);
+  assert.deepEqual(dailyCalls, { diary: 5, graph: 5 }, 'disabled schedule stays idle');
+  reopened.settings.analysisFolders = 'ML\nOffline';
+  await reopened.updateMainlineAndTechnology();
+  assert.deepEqual(dailyCalls, { diary: 6, graph: 5 }, 'protect the map when a source folder is unavailable');
+  reopened.settings.analysisFolders = 'ML';
+  reopened.getDiaryService = () => ({ scan: async () => { throw Error('Simulated unreadable diary'); } });
+  await Promise.all([reopened.updateMainlineAndTechnology(), reopened.updateMainlineAndTechnology()]);
+  assert.equal(dailyCalls.graph, 6, 'a diary error does not block the graph and rapid clicks cannot start duplicate work');
+  reopened.onunload();
+  assert.equal(clocks.size, 0);
+} finally {
+  globalThis.Date = RealDate;
+}
+console.log('PASS shared update: opt-in, manual trigger, local midnight, busy retry, persisted catch-up, opt-out, failure isolation and unload');

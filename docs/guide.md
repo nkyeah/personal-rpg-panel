@@ -17,6 +17,12 @@ Open **Settings → Personal RPG Panel → General**. The default **Data folder*
 
 The four views use your own data. The examples in the GIFs are for demonstration. Keep the data folder separate from the folders you select for analysis. The upper-right mode switch applies across all four views. Returning to a view restores its saved selection and filters. Use **Ctrl+R** to refresh the open panel.
 
+### Update Mainline and Technology together
+
+Click the circular arrows next to **Edit mode** on either page, press **Ctrl+Shift+U** in the panel, or run **Update mainline and technology** from the command palette. This scans the saved diary folders locally and sends suggestions to **Review inbox** for confirmation. The technology map runs an incremental build with your configured providers. Review the analysis folders first, as notes in those folders can be sent to a paid API.
+
+**General → Update mainline and technology at midnight** is off by default. Enabling it schedules the next local midnight independently of the two file watchers. If you miss several days, the plugin catches up once when Obsidian reopens or the computer wakes. A busy panel checks again in a minute. You can retry an incomplete run manually without changing the schedule.
+
 ## Technology
 
 1. Set up a [language model](#providers-and-privacy) under **General**.

@@ -39,6 +39,8 @@ export interface PersonalRpgPanelSettings {
 	mainlineDiaryFolders: string[];
 	mainlineDiaryWatch: boolean;
 	mainlineLegacyView: boolean;
+	dailyUpdatesEnabled: boolean;
+	lastDailyUpdate: string;
 	dataFolder: string;
 	analysisFolders: string;
 	scanExtensions: string;
@@ -75,6 +77,8 @@ export const DEFAULT_SETTINGS: PersonalRpgPanelSettings = {
 	mainlineDiaryFolders: [],
 	mainlineDiaryWatch: true,
 	mainlineLegacyView: false,
+	dailyUpdatesEnabled: false,
+	lastDailyUpdate: '',
 	mainlineDefaultStyle: 'Research adventure with real-world actions and light science fiction',
 	dataFolder: 'RPG Panel/data',
 	analysisFolders: 'journal\nlearning\ntasks',
@@ -119,6 +123,8 @@ export function normalizeSettings(raw: Partial<PersonalRpgPanelSettings> & Legac
 		mainlineDiaryFolders: (Array.isArray(raw.mainlineDiaryFolders) ? raw.mainlineDiaryFolders : []).flatMap(value => { try { return diaryFolders([value]); } catch { return []; } }),
 		mainlineDiaryWatch: raw.mainlineDiaryWatch !== false,
 		mainlineLegacyView: raw.mainlineLegacyView === true,
+		dailyUpdatesEnabled: raw.dailyUpdatesEnabled === true,
+		lastDailyUpdate: validWealthDate(raw.lastDailyUpdate) ? raw.lastDailyUpdate : '',
 		panelViewState: normalizePanelViewState(raw.panelViewState),
 		wealthRecordsFolder: raw.wealthRecordsFolder ?? '',
 		wealthViewState: normalizeWealthViewState(raw.wealthViewState),
@@ -174,6 +180,17 @@ export class PersonalRpgPanelSettingTab extends PluginSettingTab {
 	private renderGeneral(containerEl: HTMLElement): void {
 		new Setting(containerEl).setName('Plugin').setHeading();
 		this.pathField(containerEl, 'Data folder', 'dataFolder', DEFAULT_SETTINGS.dataFolder, 'Select or type a vault folder. Saved on blur or Enter. A new path moves the current data folder. An existing path selects its dataset.', async folder => this.plugin.applyDataFolder(folder || DEFAULT_SETTINGS.dataFolder));
+		new Setting(containerEl)
+			.setName('Update mainline and technology at midnight')
+			.setDesc('Runs at 00:00 local time or once on the next launch or wake. Diary scans stay local. Incremental technology builds can send notes to your configured model providers and incur charges.')
+			.addToggle(toggle => toggle.setValue(this.plugin.settings.dailyUpdatesEnabled).onChange(async enabled => {
+				toggle.setDisabled(true);
+				try { await this.plugin.setDailyUpdates(enabled); }
+				catch {
+					toggle.setValue(this.plugin.settings.dailyUpdatesEnabled);
+					new Notice('Could not save the midnight schedule.');
+				} finally { toggle.setDisabled(false); }
+			}));
 		new Setting(containerEl).setName('Language model API').setHeading();
 		containerEl.createEl('p', { text: 'Shared by technology extraction, equipment note extraction and mainline generation. Only manually started tasks or enabled automatic analysis send notes to these endpoints.' });
 		this.renderLanguageModels(containerEl);

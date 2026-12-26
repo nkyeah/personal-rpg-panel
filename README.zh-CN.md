@@ -85,6 +85,8 @@ npm run build
 
 面板会跟随 Obsidian 的深浅色主题，并记住上次浏览的位置。点击或拖动顶部导航栏即可切换板块，按 **Ctrl+R** 刷新当前面板。
 
+点击 **Mainline** 或 **Technology** 右上角的循环箭头，或在面板内按 **Ctrl+Shift+U**，即可同时扫描日记并增量更新技术栈。在 **General → Update mainline and technology at midnight** 开启定时更新后，插件会在本地时间每天零点运行。错过零点时，唤醒电脑或重新打开 Obsidian 会补跑一次。日记候选进入待审核列表，技术栈会使用已配置的模型服务，可能产生费用。
+
 ## 隐私
 
 默认数据目录是仓库内的 `RPG Panel/data`。手动管理装备、本地扫描日记和查看财富面板都不需要调用模型。

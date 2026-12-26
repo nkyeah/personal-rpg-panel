@@ -24,6 +24,8 @@ import type { DiarySnapshot } from './diaryService';
 import { DiaryAdvice } from './diaryAdvice';
 import type { DiaryCandidate } from './diaryExtract';
 import { inferDiaryRoot, isDiaryChange } from './diaryConfig';
+import { DailyUpdate } from './dailyUpdate';
+import { localDate } from './equipment';
 
 export { PersonalRpgPanelView };
 
@@ -32,6 +34,15 @@ const LAYOUT_FILE = 'layout.json';
 export default class PersonalRpgPanelPlugin extends Plugin {
 	settings: PersonalRpgPanelSettings = DEFAULT_SETTINGS;
 	private buildRunning = false;
+	private updatingBoth = false;
+	private readonly dailyUpdate = new DailyUpdate(
+		() => this.updateBoth(true),
+		async day => {
+			this.settings.lastDailyUpdate = day;
+			await this.saveSettings();
+		},
+		() => new Notice('Daily update or schedule save failed. Check panel settings and try a manual update.'),
+	);
 	private progress: GraphBuildProgress | null = null;
 	private autoAnalyzeTimer: number | null = null;
 	private readonly autoAnalyzePaths = new Map<string, boolean>();
@@ -55,6 +66,9 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 		if (!this.settings.mainlineDiaryFolders.length) throw new Error('Save at least one diary folder first.');
 		const service = this.getDiaryService();
 		if (service.busy) throw new Error('Wait for the current diary operation to finish.');
+		// A full local scan includes the pending watcher batch. Later edits still get a new batch.
+		window.clearTimeout(this.diaryTimer);
+		this.diaryChanged.clear();
 		const report = await service.scan();
 		await this.refreshOpenDiaryViews();
 		return report;
@@ -104,7 +118,7 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 		this.wealthViewWrite = write.catch(() => {});
 		return write;
 	}, settings => this.saveWealthFireSettings(settings)); }
-	getMainlineService(): MainlineService { return this.mainlineService ??= new MainlineService(this.app, () => this.settings, () => !this.buildRunning && !this.equipmentService?.busy); }
+	getMainlineService(): MainlineService { return this.mainlineService ??= new MainlineService(this.app, () => this.settings, () => !this.isBuildRunning() && !this.equipmentService?.busy); }
 
 	saveWealthFireSettings(value: WealthFireSettings): Promise<void> {
 		const snapshot = structuredClone(value);
@@ -127,6 +141,12 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 		this.registerView(RPG_PANEL_VIEW_TYPE, (leaf) => new PersonalRpgPanelView(leaf, this));
 		this.addRibbonIcon('git-fork', 'Open Personal RPG Panel', () => { void this.activateView(); });
 		this.addCommand({ id: 'open-panel', name: 'Open Personal RPG Panel', callback: () => { void this.activateView(); } });
+		this.addCommand({
+			id: 'update-mainline-and-technology', name: 'Update mainline and technology',
+			callback: () => this.updateMainlineAndTechnology(),
+		});
+		this.registerDomEvent(window, 'focus', this.dailyUpdate.check);
+		if (typeof document !== 'undefined') this.registerDomEvent(document, 'visibilitychange', this.dailyUpdate.check);
 		this.addCommand({
 			id: 'refresh-status', name: 'Refresh panel', hotkeys: [{ modifiers: ['Ctrl'], key: 'r' }],
 			checkCallback: checking => {
@@ -158,6 +178,7 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 
 	onunload() {
 		this.disposed = true;
+		this.dailyUpdate.stop();
 		this.equipmentService?.dispose();
 		this.mainlineService?.dispose();
 		this.diaryAdvice.dispose(); window.clearTimeout(this.diaryTimer); window.clearTimeout(this.diaryRefreshTimer);
@@ -176,6 +197,7 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 				await prepareDataFolders(this.app.vault, this.settings.dataFolder);
 				if (this.disposed) return;
 				this.startupState = 'ready';
+				this.startDailyUpdates();
 			} catch (error) {
 				if (this.disposed) return;
 				this.startupState = 'error';
@@ -197,14 +219,89 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 	}
 
 	isBuildRunning(): boolean {
-		return this.buildRunning;
+		return this.buildRunning || this.updatingBoth;
 	}
 
-	async runGraphBuild(forceAll: boolean) {
+	private startDailyUpdates(): void {
+		if (!this.disposed && this.startupState === 'ready' && this.settings.dailyUpdatesEnabled) {
+			this.dailyUpdate.start(this.settings.lastDailyUpdate);
+		}
+	}
+
+	async setDailyUpdates(enabled: boolean): Promise<void> {
+		if (enabled === this.settings.dailyUpdatesEnabled) return;
+		const previous = { dailyUpdatesEnabled: this.settings.dailyUpdatesEnabled, lastDailyUpdate: this.settings.lastDailyUpdate };
+		this.dailyUpdate.stop();
+		this.settings.dailyUpdatesEnabled = enabled;
+		this.settings.lastDailyUpdate = enabled ? localDate() : '';
+		try { await this.saveSettings(); }
+		catch (error) { Object.assign(this.settings, previous); throw error; }
+		finally { this.startDailyUpdates(); }
+	}
+
+	async updateMainlineAndTechnology(): Promise<void> {
+		await this.updateBoth(false);
+	}
+
+	private async updateBoth(scheduled: boolean): Promise<'busy' | 'done'> {
+		if (this.disposed || this.startupState !== 'ready' || this.changingDataFolder || this.isBuildRunning()
+			|| this.mainlineService?.busy || this.equipmentService?.busy || this.diaryService?.busy || this.apiQueue.metrics.active) {
+			if (!scheduled && !this.disposed) new Notice('The panel is busy. Try the update again when the current task finishes.');
+			return 'busy';
+		}
+		this.updatingBoth = true;
+		const status: string[] = [];
+		let incomplete = false;
+		const warn = (message: string) => { incomplete = true; status.push(message); };
+		const ready = (folders: string[]) => folders.length > 0 && folders.every(path => {
+			const entry = this.app.vault.getAbstractFileByPath(path);
+			return entry && !(entry instanceof TFile);
+		});
+		try {
+			this.renderOpenViews();
+			await this.pathUpdate;
+			await this.diaryOptionsWrite;
+			if (this.disposed || (scheduled && !this.settings.dailyUpdatesEnabled)) return 'done';
+			try {
+				if (!ready(this.settings.mainlineDiaryFolders)) warn('Mainline skipped. Check diary folders.');
+				else {
+					const report = await this.scanDiaries();
+					status.push(`Mainline · ${report.pending.length} awaiting review`);
+					if (report.errors.length) warn(`${report.errors.length} diaries failed to scan.`);
+				}
+			} catch { warn('Diary scan failed. Check Mainline settings.'); }
+			if (this.disposed || (scheduled && !this.settings.dailyUpdatesEnabled)) return 'done';
+			// Missing source folders can look like mass deletions during vault sync.
+			const { folders, matches } = technologySources(this.settings);
+			if (!ready(folders) || !this.app.vault.getFiles().some(file => matches(file.path, false, file.extension))) {
+				warn('Technology skipped. Check the source folders and file extensions.');
+			} else if (!this.settings.llmEndpoints.some(endpoint => endpoint.enabled && endpoint.url.trim() && (endpoint.model.trim() || this.settings.llmDefaultModel))) {
+				warn('Technology skipped. Configure a language model in General.');
+			} else {
+				const result = await this.runGraphBuild(false, true);
+				if (!result) warn('Technology update failed. Check the build status.');
+				else {
+					status.push(`Technology · ${result.processedFiles} files processed`);
+					if (result.failedFiles.length || result.pendingFiles || result.deferredMentions || result.failedRelations || result.normalizationFailed || result.organizationFailed) {
+						warn('Some technology work remains. Run an update to resume.');
+					}
+				}
+			}
+			if (!this.disposed && (!scheduled || incomplete)) new Notice(status.join('\n'));
+		} catch {
+			if (!this.disposed) new Notice('Panel update interrupted. Check the source folders and try again.');
+		} finally {
+			this.updatingBoth = false;
+			if (!this.disposed) this.renderOpenViews();
+		}
+		return 'done';
+	}
+
+	async runGraphBuild(forceAll: boolean, combined = false) {
 		if (this.startupState !== 'ready') { new Notice('Wait for panel data initialization, or retry it from the panel.'); return; }
 		if (this.mainlineService?.busy) { new Notice('Wait for story generation to finish before building the technology map.'); return; }
 		if (this.equipmentService?.busy) { new Notice('Wait for the equipment task to finish before building the technology map.'); return; }
-		if (this.buildRunning) {
+		if (this.buildRunning || (this.updatingBoth && !combined)) {
 			new Notice('Technology graph build is already running.');
 			return;
 		}
@@ -218,6 +315,13 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 				this.progress = progress;
 				this.renderOpenViews();
 			});
+			if (this.disposed) return;
+			if (combined) {
+				await Promise.all(this.app.workspace.getLeavesOfType(RPG_PANEL_VIEW_TYPE).map(async ({ view }) => {
+					if (view instanceof PersonalRpgPanelView) await view.refreshTechnology();
+				}));
+				return result;
+			}
 			await this.refreshOpenViews();
 			new Notice(`Technology DAG updated: ${result.graph.concepts.length} concepts, ${result.graph.edges.length} edges.`);
 			if (result.failedFiles.length > 0) new Notice(`${result.failedFiles.length} files failed. Run incremental build to retry.`);
@@ -227,11 +331,13 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 			if (result.organizationFailed) new Notice('Topic organization is incomplete. Run an incremental build to resume saved placements.');
 			if (result.failedRelations > 0) new Notice(`${result.failedRelations} entities need relation discovery retried.`);
 			if (result.mergedConcepts > 0) new Notice(`${result.mergedConcepts} duplicate entities merged. See normalization-audit.json for details.`);
+			return result;
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			this.progress = { phase: 'error', detail: message, current: 0, total: 1 };
 			this.renderOpenViews();
-			new Notice(`Technology DAG build failed: ${message.slice(0, 180)}`);
+			if (!combined) new Notice(`Technology DAG build failed: ${message.slice(0, 180)}`);
+			return;
 		} finally {
 			this.buildRunning = false;
 			this.renderOpenViews();
@@ -368,7 +474,7 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 	}
 
 	async applyDataFolder(value: string): Promise<void> {
-		if (this.changingDataFolder || this.dataInitialization || this.buildRunning || this.equipmentService?.busy || this.mainlineService?.busy || this.diaryService?.busy) throw new Error('Wait for the current data or AI task to finish.');
+		if (this.changingDataFolder || this.dataInitialization || this.isBuildRunning() || this.equipmentService?.busy || this.mainlineService?.busy || this.diaryService?.busy) throw new Error('Wait for the current data or AI task to finish.');
 		const folder = existingVaultPath(this.app.vault, value);
 		if (folder === this.settings.dataFolder) return;
 		for (const leaf of this.app.workspace.getLeavesOfType(RPG_PANEL_VIEW_TYPE)) {
@@ -394,6 +500,7 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 			if (moved) await updateModulePaths(this.app.vault, folder, previous.dataFolder, folder);
 			else this.cancelAutoAnalyze(); // A different dataset has its own scan history.
 			this.startupState = 'ready'; this.startupError = '';
+			this.startDailyUpdates();
 			this.notifySettingsChange();
 			await this.refreshOpenViews();
 		} catch (error) {
@@ -469,7 +576,7 @@ export default class PersonalRpgPanelPlugin extends Plugin {
 	private flushAutoAnalyze(): void {
 		this.autoAnalyzeTimer = null;
 		if (this.disposed || !this.settings.enableAutoAnalyze || this.startupState !== 'ready') return this.cancelAutoAnalyze();
-		if (this.changingDataFolder || this.buildRunning || this.mainlineService?.busy || this.equipmentService?.busy || this.apiQueue.metrics.active) {
+		if (this.changingDataFolder || this.isBuildRunning() || this.mainlineService?.busy || this.equipmentService?.busy || this.apiQueue.metrics.active) {
 			// Keep a single trailing scan while another job or a timed-out HTTP request finishes.
 			this.autoAnalyzeTimer = window.setTimeout(() => this.flushAutoAnalyze(), 5000);
 			return;

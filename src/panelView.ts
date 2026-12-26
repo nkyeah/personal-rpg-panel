@@ -104,9 +104,12 @@ export class PersonalRpgPanelView extends ItemView {
 			this.register(() => this.contentEl.removeEventListener(event, remember, true));
 		}
 		const shortcut = (event: KeyboardEvent) => {
-			if (this.closed || event.defaultPrevented || !event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'r') return;
+			if (this.closed || event.defaultPrevented || !event.ctrlKey || event.metaKey || event.altKey) return;
+			const update = event.shiftKey && event.key.toLowerCase() === 'u';
+			if (!update && (event.shiftKey || event.key.toLowerCase() !== 'r')) return;
 			event.preventDefault(); event.stopPropagation();
 			if (event.repeat) return;
+			if (update) { void this.plugin.updateMainlineAndTechnology(); return; }
 			void this.refreshAllModules().catch(error => console.error('[Personal RPG Panel] refresh failed', error));
 		};
 		this.contentEl.addEventListener('keydown', shortcut, true);
@@ -298,6 +301,15 @@ export class PersonalRpgPanelView extends ItemView {
 		if (page === 'wealth') await this.wealthView?.refresh();
 	}
 
+	async refreshTechnology(): Promise<void> {
+		if (this.activePage === 'technologies') return this.refresh();
+		// Keep the active page intact while invalidating the hidden map.
+		this.refreshGeneration++;
+		this.technologyNeedsLoad = true;
+		this.technologyLoad = undefined;
+		this.technologyError = '';
+	}
+
 	async refreshAllModules(): Promise<void> {
 		const page = this.activePage;
 		const current = this.refresh();
@@ -352,6 +364,7 @@ export class PersonalRpgPanelView extends ItemView {
 	}
 
 	renderProgressUpdate() {
+		this.syncUpdateButton();
 		if (this.progressHost) { this.progressHost.empty(); this.renderProgress(this.progressHost); }
 		for (const button of Array.from(this.pageRoots.get('technologies')?.querySelectorAll<HTMLButtonElement>('.rpg-graph-build') ?? [])) button.disabled = this.plugin.isBuildRunning();
 	}
@@ -382,6 +395,7 @@ export class PersonalRpgPanelView extends ItemView {
 			this.header!.empty(); this.renderHeader(this.header!);
 		}
 		this.syncMode();
+		this.syncUpdateButton();
 		for (const button of Array.from(this.pageNavigation!.querySelectorAll<HTMLButtonElement>('[data-panel-page]'))) {
 			button.classList.toggle('is-active', button.dataset.panelPage === this.activePage);
 			button.setAttribute('aria-pressed', String(button.dataset.panelPage === this.activePage));
@@ -429,6 +443,18 @@ export class PersonalRpgPanelView extends ItemView {
 		identity.createEl('h2', { text: titles[this.activePage] });
 	}
 
+	private syncUpdateButton(): void {
+		const button = this.pageNavigation?.querySelector<HTMLButtonElement>('.rpg-panel-update');
+		if (!button) return;
+		const visible = (this.activePage === 'technologies' || this.activePage === 'mainline')
+			&& typeof this.plugin.updateMainlineAndTechnology === 'function';
+		const running = this.plugin.isBuildRunning();
+		if (button.ariaHidden === String(!visible) && button.ariaBusy === String(running)) return;
+		button.disabled = !visible || running;
+		button.ariaHidden = String(!visible);
+		button.ariaBusy = String(running);
+	}
+
 	private syncMode(): void {
 		const toggle = this.pageNavigation!.querySelector<HTMLButtonElement>('.rpg-panel-mode-toggle')!;
 		if (toggle.dataset.mode === this.panelMode) return;
@@ -459,6 +485,10 @@ export class PersonalRpgPanelView extends ItemView {
 			});
 		});
 		this.glassNav = new GlassNavigation(nav);
+		const label = 'Update Mainline and Technology';
+		const update = container.createEl('button', { cls: 'rpg-panel-update', attr: { type: 'button', title: label + ' (Ctrl+Shift+U)', 'aria-label': label, 'aria-keyshortcuts': 'Control+Shift+U' } });
+		setIcon(update, 'refresh-cw');
+		update.addEventListener('click', () => { void this.plugin.updateMainlineAndTechnology(); });
 		const toggle = container.createEl('button', { cls: 'rpg-panel-mode-toggle', attr: { type: 'button' } });
 		toggle.addEventListener('click', () => {
 			this.panelMode = this.panelMode === 'view' ? 'edit' : 'view';

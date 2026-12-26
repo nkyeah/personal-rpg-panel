@@ -11,6 +11,7 @@ export class Plugin {
   addRibbonIcon() {}
   addCommand(command) { this.commands.push(command); }
   registerEvent() {}
+  registerDomEvent() {}
   register() {}
   addSettingTab(tab) { this.settingsTabs.push(tab); }
 }

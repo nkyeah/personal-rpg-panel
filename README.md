@@ -85,6 +85,8 @@ npm run build
 
 The panel follows your Obsidian theme and remembers where you left off. Click or drag across the top bar to switch views. **Ctrl+R** refreshes the open panel.
 
+To scan diaries and update the technology map together, click the circular arrows in **Mainline** or **Technology**, or press **Ctrl+Shift+U** in the panel. For a daily run, enable **General → Update mainline and technology at midnight**. If the computer is asleep or Obsidian is closed at local midnight, the plugin catches up once on wake or launch. Diary suggestions stay in the review inbox. Technology updates use your configured model providers and may incur charges.
+
 ## Privacy
 
 The default data folder is `RPG Panel/data` inside your vault. Manual inventory entries, local diary scans, and the Wealth dashboard work without a model.
